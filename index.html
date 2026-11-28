@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Buying Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--fg:#fff;--mid:#8a8a8a;--line:#2b2b2b;--accent:#d4ff3f;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme="light"]{--bg:#fff;--fg:#000;--mid:#6b6b6b;--line:#d9d9d9;--accent:#3d2bff}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.muted{color:var(--mid)}
+.top{display:flex;align-items:center;gap:32px;padding:18px clamp(20px,5vw,56px);border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);z-index:5}
+.brand{font-weight:800;letter-spacing:-.02em;white-space:nowrap;display:inline-flex;align-items:center;gap:10px}
+.tabs{display:flex;gap:24px;flex:1;overflow-x:auto;position:relative;scrollbar-width:none}
+.tabs button{background:none;border:0;padding:4px 0;color:var(--mid);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .25s}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected="true"]{color:var(--fg)}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer;color:var(--mid);transition:color .25s,border-color .25s,transform .25s var(--ease)}
+.ghost:active{transform:scale(.94)}
+.ghost:hover{color:var(--fg);border-color:var(--fg)}
+main{max-width:960px;margin:0 auto;padding:0 clamp(20px,5vw,56px) 96px}
+.hero{display:flex;align-items:flex-end;gap:clamp(24px,5vw,64px);padding:56px 0 40px;flex-wrap:wrap}
+.big{font-weight:800;font-size:clamp(120px,24vw,240px);line-height:.8;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.big small{font-size:.3em;letter-spacing:0;font-weight:600;margin-left:.08em;color:var(--mid)}
+.hero-side{flex:1;min-width:240px;padding-bottom:6px}
+.property{width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;font-size:1.35rem;font-weight:600;letter-spacing:-.01em}
+.property::placeholder{color:var(--mid);font-weight:400}
+.property:focus{outline:none;border-color:var(--fg)}
+.hero-side p{margin:14px 0 10px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--fg);transition:width .9s var(--ease)}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap}
+.intro{margin:0 0 8px;color:var(--mid);max-width:60ch}
+
+/* ranked top 10 */
+.rank{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rank li{border-bottom:1px solid var(--line)}
+.rank label{display:flex;gap:20px;align-items:flex-start;padding:22px 0;cursor:pointer;position:relative}
+.rank .n{flex:none;width:2.2ch;font-size:2.4rem;font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.rank .txt{flex:1}
+.rank h3{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+.rank p{margin:4px 0 0;color:var(--mid);font-size:.95rem}
+.rank .cost{display:inline-block;margin-top:8px;font-size:.85rem;border:1px solid var(--fg);border-radius:999px;padding:1px 10px}
+.rank input:checked~.n{color:var(--mid)}
+
+/* check boxes */
+input[type=checkbox]{position:absolute;opacity:0}
+.box{flex:none;width:22px;height:22px;border:2px solid var(--fg);border-radius:4px;margin-top:2px;display:grid;place-items:center}
+.box::after{content:"";width:10px;height:10px;background:var(--accent);border-radius:1px;transform:scale(0) rotate(-45deg);transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+input:checked+.box::after{transform:scale(1) rotate(0)}
+input:checked+.box::after{transform:scale(1)}
+input:focus-visible+.box{outline:2px solid var(--fg);outline-offset:3px}
+
+/* groups */
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:16px;padding:22px 0}
+summary::-webkit-details-marker{display:none}
+summary h2{margin:0;font-size:1.5rem;letter-spacing:-.02em;font-weight:600;flex:1}
+summary .note{color:var(--mid);font-size:.9rem}
+summary .tally{font-variant-numeric:tabular-nums;color:var(--mid)}
+summary .chev{width:10px;height:10px;border-right:2px solid var(--mid);border-bottom:2px solid var(--mid);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details[open] .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+details.done h2{color:var(--mid);text-decoration:line-through;text-decoration-thickness:1px}
+ul.items{list-style:none;margin:0;padding:0 0 18px}
+.items li label{display:flex;gap:16px;align-items:flex-start;padding:10px 0;cursor:pointer;position:relative}
+.items .txt{flex:1}
+.where{display:block;color:var(--mid);font-size:.85rem}
+.flag{display:inline-block;margin-top:4px;font-size:.82rem;background:var(--fg);color:var(--bg);padding:1px 10px;border-radius:999px}
+
+/* severity tags: weight of the outline = seriousness */
+.sev{flex:none;font-size:.78rem;border-radius:999px;padding:1px 10px;margin-top:3px;white-space:nowrap}
+.s1{background:var(--fg);color:var(--bg);font-weight:600}
+.s2{border:2px solid var(--fg)}
+.s3{border:1px solid var(--mid);color:var(--mid)}
+.s4{color:var(--mid);padding-left:0}
+.empty{padding:48px 0;color:var(--mid)}
+.online{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.online li{border-bottom:1px solid var(--line)}
+.online label.row{display:flex;gap:16px;align-items:flex-start;padding:22px 0 8px;cursor:pointer;position:relative}
+.online h3{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:-.01em;flex:1}
+.online .txt{flex:1}
+.online .what{margin:4px 0 0;color:var(--mid);font-size:.95rem}
+.online .how{margin:10px 0 0;padding-left:3.6rem;font-size:.95rem}
+.online .links{padding:10px 0 22px 3.6rem;display:flex;gap:10px;flex-wrap:wrap}
+.online .links a{color:var(--fg);border:1px solid var(--fg);border-radius:999px;padding:3px 14px;text-decoration:none;font-size:.9rem}
+.online .links a:hover{background:var(--fg);color:var(--bg)}
+.online .how{margin-top:0;padding-left:38px;color:var(--fg)}
+.online .links{padding-left:38px}
+.note-box{border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:0 0 20px;color:var(--mid);font-size:.95rem}
+#hero[hidden]{display:none}
+#hero[hidden]+.tools{margin-top:40px}
+.property[type=date]{color-scheme:dark}
+:root[data-theme="light"] .property[type=date]{color-scheme:light}
+.stats{display:flex;gap:36px;flex-wrap:wrap;margin:18px 0 0}
+.stat b{display:block;font-size:1.2rem;font-weight:600}
+.stat span{color:var(--mid);font-size:.85rem}
+.h2{font-size:1.5rem;letter-spacing:-.02em;font-weight:600;margin:40px 0 8px}
+a.pill{display:inline-block;color:var(--fg);border:1px solid var(--fg);border-radius:999px;padding:3px 14px;text-decoration:none;font-size:.9rem;margin-top:12px}
+a.pill:hover{background:var(--fg);color:var(--bg)}
+.ask{list-style:none;margin:0;padding:0 0 18px}
+.ask li{padding:10px 0}
+.ask label{display:flex;gap:16px;align-items:flex-start;cursor:pointer;position:relative}
+.ask .q{font-weight:600}
+.ask .d{display:block;color:var(--mid);font-size:.92rem;margin-top:2px}
+.ans{display:block;width:calc(100% - 38px);margin:8px 0 0 38px;background:none;border:0;border-bottom:1px solid var(--line);padding:4px 0;font-size:.95rem}
+.ans:focus{outline:none;border-color:var(--fg)}
+.ans::placeholder{color:var(--mid)}
+
+/* rrsp counter */
+.rr{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,5vw,64px);align-items:center;padding:48px 0 32px}
+.rr-num{font-weight:800;font-size:clamp(96px,17vw,176px);line-height:.85;letter-spacing:-.06em;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-start}
+.rr-num small{font-size:1rem;letter-spacing:0;font-weight:600;color:var(--mid);margin-top:14px}
+.rr-side{min-width:0}
+.rr-side label{display:block;font-size:.85rem;color:var(--mid);margin-bottom:2px}
+.rr-status{margin:14px 0 0;font-size:1.05rem}
+.rr-prog{margin:8px 0 36px}
+.rr-prog .bar{height:8px}
+.rr-ticks{display:flex;justify-content:space-between;margin-top:8px;font-size:.8rem;color:var(--mid);font-variant-numeric:tabular-nums}
+.rr-dates{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 28px}
+.rr-dates div{padding:18px 20px;border-left:1px solid var(--line)}
+.rr-dates div:first-child{border-left:0}
+.rr-dates b{display:block;font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+.rr-dates span{display:block;color:var(--mid);font-size:.85rem;margin-top:2px}
+.rr-dates .key{background:var(--fg);color:var(--bg)}
+.rr-dates .key span{color:var(--bg);opacity:.7}
+.rr-note{border:1px solid var(--line);border-radius:10px;padding:4px 20px;margin:0 0 8px}
+.rr-note summary{padding:14px 0}
+.rr-note p{margin:0 0 14px;color:var(--mid);font-size:.95rem;max-width:68ch}
+.rr-note ul{margin:0 0 14px;padding-left:20px;color:var(--mid);font-size:.95rem}
+.rr-note li{margin:4px 0}
+.rr-reference{margin:32px 0 0}
+.rr-reference h2{margin:0 0 4px;font-size:1.5rem;letter-spacing:-.02em}
+.rr-reference>p{margin:0 0 14px;color:var(--mid);font-size:.95rem}
+.rr-toggles{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.rr-toggle{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;color:var(--mid);cursor:pointer}
+.rr-toggle:hover{border-color:var(--fg);color:var(--fg)}
+.rr-toggle[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.rr-option{border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+.rr-option h3{margin:0 0 8px;font-size:1.15rem;font-weight:600}
+.rr-option p{margin:0 0 10px;color:var(--mid);font-size:.95rem}
+.rr-option ul{margin:0;padding-left:20px;color:var(--mid);font-size:.95rem}
+.rr-option li{margin:6px 0}
+.rr-table-wrap{overflow-x:auto;margin:12px 0 18px}
+.rr-table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:left}
+.rr-table th,.rr-table td{padding:10px 12px;border:1px solid var(--line);vertical-align:top}
+.rr-table th{font-weight:600}
+.rr-table td:first-child{font-weight:600;white-space:nowrap}
+.rr-source{color:var(--fg)}
+.rr-question{border-left:3px solid var(--fg);padding:4px 0 4px 14px;margin:16px 0 0}
+.rr-question b{display:block;font-weight:600}
+.rr-question p{margin:4px 0 0;color:var(--mid);font-size:.95rem}
+.budget-heading{font-size:clamp(1.5rem,4vw,2rem);line-height:1.1;letter-spacing:-.04em;margin:18px 0 8px}
+.budget-subtitle{margin:0;font-size:.9rem}
+.budget-summary{border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0;font-size:.85rem}
+.budget-total{display:block;font-size:clamp(1.9rem,4.5vw,4.2rem);font-weight:800;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:4px}
+.budget-summary p{margin:6px 0 0;color:var(--mid);font-size:.8rem}
+.budget-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:18px 0;font-size:.9rem}
+.budget-controls label{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.budget-controls output{font-weight:600;font-variant-numeric:tabular-nums}
+.budget-controls input{display:block;width:100%;margin:10px 0 4px;accent-color:var(--fg);cursor:pointer}
+.budget-calculated{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:.9rem}
+.budget-calculated output{font-size:1.1rem}
+.budget-range{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mid)}
+.budget-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.budget-presets .rr-toggle{font-size:.85rem;padding:4px 12px}
+.budget-presets .rr-toggle:disabled{opacity:.4;cursor:not-allowed}
+.annual-tax{margin:0}
+.annual-tax-entry{display:flex;align-items:center;gap:12px;margin:8px 0}
+.annual-tax-entry input{min-width:0;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:text}
+.annual-tax p{margin:8px 0 0;color:var(--mid);font-size:.85rem}
+.budget-table{width:100%;border-collapse:collapse;font-size:.95rem}
+.budget-table caption{text-align:left;color:var(--mid);padding-bottom:12px}
+.budget-table th,.budget-table td{padding:14px 0;border-bottom:1px solid var(--line)}
+.budget-table th{text-align:left;font-weight:600}
+.budget-table td,.budget-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:14px}
+.budget-table .bar{margin-top:7px;height:4px;max-width:220px}
+.budget-table tfoot{font-weight:800}
+.budget-table .budget-group-head th{padding:28px 0 10px;font-size:1.15rem;letter-spacing:-.01em;text-align:left;border-bottom:2px solid var(--fg)}
+.budget-table .budget-group-head span{display:block;font-size:.85rem;font-weight:400;color:var(--mid);letter-spacing:0}
+.budget-table .budget-subtotal th,.budget-table .budget-subtotal td{font-weight:600;color:var(--mid);border-bottom:0;padding-bottom:6px}
+.budget-group-own .bar i{background:var(--accent)}
+.budget-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.budget-split>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.budget-split span,.budget-split small{display:block;color:var(--mid)}
+.budget-split b{display:block;font-size:1.6rem;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.budget-split-own{border-color:var(--accent)!important}
+@media (max-width:640px){.budget-split{grid-template-columns:1fr}}
+@media (max-width:640px){.budget-controls{grid-template-columns:1fr}.budget-table{font-size:.8rem}.budget-table td,.budget-table th:not(:first-child){padding-left:8px}}
+@media (max-width:640px){.rr{grid-template-columns:1fr;padding-top:28px}.rr-dates{grid-template-columns:1fr}.rr-dates div{border-left:0;border-top:1px solid var(--line)}.rr-dates div:first-child{border-top:0}}
+@media (max-width:640px){.top{flex-wrap:wrap;gap:12px}.tabs{order:3;flex-basis:100%}summary .note{display:none}.rank .n{font-size:1.8rem}}
+
+/* ---------- flair & motion ---------- */
+body::before{content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;
+  background:radial-gradient(32% 28% at 18% 12%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),
+             radial-gradient(28% 30% at 85% 70%,color-mix(in srgb,var(--fg) 7%,transparent),transparent 70%);
+  animation:drift 26s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes drift{to{transform:translate(6%,-4%) rotate(8deg) scale(1.08)}}
+
+.logo{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.logo path{stroke-dasharray:60;stroke-dashoffset:60;animation:draw 1.2s var(--ease) forwards}
+.logo path:nth-child(2){animation-delay:.25s}
+.logo .door{animation-delay:.55s;transition:fill .5s}
+.logo.lit .door{fill:var(--accent);stroke:var(--accent)}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+.tabs .ink{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--fg);border-radius:2px;pointer-events:none;transition:transform .45s var(--ease),width .45s var(--ease)}
+@supports (animation-timeline:scroll()){
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);animation:grow linear both;animation-timeline:scroll(root)}
+  @keyframes grow{to{transform:scaleX(1)}}
+}
+
+.rise{animation:rise .6s var(--ease) backwards;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.big{transition:color .6s}
+.big.complete{color:var(--accent);text-shadow:0 0 60px color-mix(in srgb,var(--accent) 45%,transparent)}
+#bar,.rr-prog .bar i{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--fg),var(--accent))}
+#bar::after,.rr-prog .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--bg) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 2.8s ease-in-out infinite 1s}
+@keyframes sheen{60%,100%{transform:translateX(100%)}}
+
+/* animated strike-through */
+.rank h3,.online h3{display:inline}
+.rank h3,.items .t,.online h3,.ask .q{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .5s cubic-bezier(.6,0,.2,1),color .35s}
+.rank input:checked~.txt h3,.items input:checked~.txt .t,.online input:checked~.txt h3,.ask input[type=checkbox]:checked~.txt .q{background-size:100% 1.5px;color:var(--mid)}
+
+.box{transition:transform .25s var(--ease),border-color .25s}
+label:hover>.box{transform:scale(1.1)}
+.box.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{30%{transform:scale(.75)}65%{transform:scale(1.25)}}
+
+.rank .n,.rank .txt,.items .txt,.ask .txt,.online .txt{transition:transform .35s var(--ease),color .3s}
+.rank label:hover .n{color:var(--accent);transform:translateX(-4px) rotate(-6deg)}
+.rank label:hover .txt,.items label:hover .txt,.ask label:hover .txt,.online label:hover .txt{transform:translateX(6px)}
+.rank .cost,.sev,a.pill,.online .links a{transition:background .25s,color .25s,transform .25s var(--ease)}
+a.pill:hover,.online .links a:hover{transform:translateY(-2px)}
+.rank label:hover .cost{background:var(--fg);color:var(--bg)}
+
+summary h2{transition:transform .35s var(--ease)}
+summary:hover h2{transform:translateX(6px)}
+details[open]>:not(summary){animation:unfold .45s var(--ease)}
+@keyframes unfold{from{opacity:0;transform:translateY(-8px)}}
+.tally.bump{animation:bump .5s var(--ease)}
+@keyframes bump{40%{transform:scale(1.35);color:var(--accent)}}
+
+.rr-dates div{transition:transform .35s var(--ease)}
+.rr-dates div:hover{transform:translateY(-3px)}
+.rr-dates .key{background:linear-gradient(120deg,var(--fg) 40%,var(--accent))}
+.budget-total{transition:color .3s}
+.budget-controls input{accent-color:var(--accent)}
+
+.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.toast{position:fixed;left:50%;bottom:28px;z-index:60;background:var(--fg);color:var(--bg);border-radius:999px;padding:10px 20px;font-weight:600;pointer-events:none;opacity:0;transform:translate(-50%,24px) scale(.95);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1);box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 35%,transparent)}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:10px;vertical-align:middle}
+
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.logo path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand"><svg class="logo" id="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path class="door" d="M10 20v-5.5h4V20"/></svg>Home Buying Checklist</span>
+  <nav id="tabs" class="tabs" role="tablist"></nav>
+  <button id="theme" class="ghost" aria-label="Switch black and white">Invert</button>
+</header>
+<main>
+  <div class="hero" id="hero">
+    <div class="big rise" id="big"><span id="pct">0</span><small>%</small></div>
+    <div class="hero-side rise" style="--i:3">
+      <input id="property" class="property" placeholder="Property address" aria-label="Property address" autocomplete="off">
+      <p id="count" class="muted"></p>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+  </div>
+  <div class="tools"><p id="intro" class="intro"></p><button id="reset" class="ghost">Reset all</button></div>
+  <div id="view"></div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Severity: 1 deal-breaker, 2 major, 3 moderate, 4 minor
+const SEV = {1:'Deal-breaker',2:'Major',3:'Moderate',4:'Minor'};
+const SEV_NOTE = {1:'Can sink the purchase or cost $10,000+',2:'Expensive or risky, but you can plan for it',3:'Wear and tear you can budget for',4:'Low cost or cosmetic'};
+
+const TOP10 = [
+ {t:'Is there water in the basement or foundation damage?',w:'Ask about past flooding and insurance claims. Look for cracks, bowing walls and damp.',c:'$10,000 to $30,000+'},
+ {t:'What condition is the sewer line in?',w:'Pay for the camera scope. A failed line often shows up only after you own the house.',c:'$5,000 to $15,000+'},
+ {t:'What electrical panel and wiring does it have?',w:'A 60-amp or fuse panel, or knob-and-tube wiring, is the problem to look for.',c:'$10,000 to $30,000+'},
+ {t:'Will an insurer cover it as it stands?',w:'Get a quote before you waive conditions and disclose the panel, wiring and pipes. No insurance can mean no mortgage.',c:'Can stop the sale'},
+ {t:'Is there an old or abandoned oil tank?',w:'Ask directly and have the inspector check. Cleanup is costly and affects insurance.',c:'Often $5,000 to $20,000+'},
+ {t:'What are the water service pipe and plumbing made of?',w:'Lead or galvanized pipes can mean costly replacement and health concerns.',c:'$3,000 to $15,000+'},
+ {t:'How old are the roof, furnace and windows?',w:'Use their age to plan when you will replace them. Predictable, so lower than hidden problems.',c:'$5,000 to $30,000 over time'},
+ {t:'Were the renovations permitted?',w:'Unpermitted basement apartments, removed walls or rewiring can mean rework and insurance trouble. Check City of Toronto records.',c:'Varies'},
+ {t:'Is there asbestos, vermiculite or lead paint?',w:'Only a problem if disturbed, but it adds real cost to any renovation.',c:'Adds to reno cost'},
+ {t:'Are there liens, easements or title problems?',w:'Rare, but serious. Make sure your lawyer checks title.',c:'Lawyer review'}
+];
+
+const DATA = [
+ {id:'research',title:'Before you view',note:'Paperwork and research',items:[
+  ['Ask the agent for the year built and what has been updated, and when',3],
+  ['Ask for permits and receipts for wiring, plumbing, additions and basement work',2],
+  ['Check City of Toronto building permit records for the address',3],
+  ['Ask about water in the basement, insurance claims and past flooding',1],
+  ['Get the PIN and have your lawyer check title for liens, easements and encroachments',2],
+  ['Ask if the home is on a heritage register',4]]},
+ {id:'electrical',title:'Electrical',note:'Rewiring can cost $10,000 to $30,000+',items:[
+  ['Breaker panel at 100 amps or more',1,'A 60-amp or fuse panel is a red flag'],
+  ['No knob-and-tube wiring in the attic or basement',1,'Ceramic knobs and cloth-wrapped wires'],
+  ['No aluminum wiring',2],
+  ['Grounded outlets throughout, GFCIs in kitchen and bathrooms',3],
+  ['Insurer confirmed they will cover the wiring and panel',1]]},
+ {id:'plumbing',title:'Plumbing',note:'Sewer repairs often run $5,000 to $15,000+',items:[
+  ['Pipes are copper or PEX',2,'Galvanized or lead is a problem'],
+  ['Water service pipe from the street is not lead or galvanized',2],
+  ['Water pressure and drain speed tested at every sink, tub and toilet',3],
+  ['Sewer camera scope done ($300 to $500)',1],
+  ['Backwater valve and sump pump present',3],
+  ['Water heater age checked, and owned or rental confirmed',3]]},
+ {id:'foundation',title:'Basement and foundation',note:'Fixes can cost $10,000 to $30,000+',items:[
+  ['No horizontal or stair-step cracks, bowing walls or uneven floors',1],
+  ['No water stains, white powder on walls or musty smell',1],
+  ['Exterior waterproofing checked, with date',2],
+  ['Ground slopes away from the house',2],
+  ['Ceiling height checked if you plan to finish or rent the basement',4],
+  ['No fresh paint or drywall in one spot hiding a problem',3]]},
+ {id:'heating',title:'Heating, insulation and energy',note:'Mostly wear and tear, but it adds up',items:[
+  ['Furnace age and type (15 to 20 years is near end of life)',3],
+  ['No old or abandoned oil tank',1,'Cleanup is costly and affects insurance'],
+  ['Attic insulation depth checked, no vermiculite',2,'Vermiculite may contain asbestos'],
+  ['Wall insulation checked',4],
+  ['Windows checked for age, condition and drafts',4]]},
+ {id:'exterior',title:'Roof and exterior',note:'',items:[
+  ['Roof age and condition (curling, missing or mossy shingles)',3],
+  ['Eavestroughs and downspouts drain away from the house',3],
+  ['Brick and mortar are not crumbling or cracked',3],
+  ['Chimney condition and lining',3],
+  ['Driveway, porch and steps are not cracked or sinking',4]]},
+ {id:'interior',title:'Interior and health',note:'',items:[
+  ['No water stains or sagging on ceilings and walls',3],
+  ['Floors do not slope, bounce or squeak excessively',3],
+  ['Old floor tiles, popcorn ceilings or pipe wrap checked for asbestos',2],
+  ['Lead paint assumed under old paint, with no sanding plans',2],
+  ['No mold or signs of carpenter ants, mice or termites',2],
+  ['No unpermitted layout changes such as a basement apartment or removed walls',2]]},
+ {id:'conditions',title:'Before you waive conditions',note:'',items:[
+  ['Full home inspection done, and you attended',1],
+  ['Sewer scope done',1],
+  ['Insurance quote in hand, with panel and wiring disclosed',1],
+  ['Quotes for big repairs used to negotiate the price',3],
+  ['Budget works after a repair reserve of 1% to 3% of home value per year',2]]}
+];
+
+const ONLINE = [
+ {t:'Is the water service pipe lead?',sev:1,w:'Homes built before the mid-1950s may have a lead water service pipe, so a 1950 house probably does.',
+  how:'Ask the city to check its records by submitting a 311 service request for the address (it can take up to 30 business days, so start early). The owner can also have a plumber look at the pipe where it enters the basement. Homeowners can get free lead water testing from the city.',
+  links:[['Toronto lead in drinking water','https://www.toronto.ca/services-payments/water-environment/tap-water-in-toronto/lead-drinking-water/']]},
+ {t:'Is watermain work planned on the street?',sev:2,w:'The city replaces its side of lead pipes during scheduled street work. You pay for the private side.',
+  how:'Read how the replacement program works and ask 311 whether work is planned on this street. If the city is replacing its side, replacing yours at the same time is recommended.',
+  links:[['Water service replacement program','https://www.toronto.ca/services-payments/water-environment/tap-water-in-toronto/lead-drinking-water/capital-water-service-replacement-program/']]},
+ {t:'What permits were issued for this address?',sev:2,w:'Confirms renovations were permitted and shows what was done and when.',
+  how:'Permits from 2000 on are in the city\u2019s open data as downloadable files (active and cleared). Search the file for the street address. For older permits, contact Toronto Building Customer Service. For the former City of Toronto, permit stubs for 1927 to 1970 are held at the City Archives and viewed in person. The Application Information Centre only shows planning and Committee of Adjustment applications, and closed ones may be missing.',
+  links:[['Toronto Open Data','https://open.toronto.ca/'],['Application Information Centre','https://www.toronto.ca/city-government/planning-development/application-information-centre/']]},
+ {t:'What do past listings and sale records show?',sev:3,w:'Old photos can show earlier renovations, kitchen and basement condition, and past sale prices.',
+  how:'Search the exact address on Realtor.ca and HouseSigma and look at sold history. Also search the address on Google for older listing photos. Compare old and new photos for fresh paint covering damage or unpermitted changes.',
+  links:[['Realtor.ca','https://www.realtor.ca/'],['HouseSigma','https://housesigma.com/']]},
+ {t:'What do old street and satellite images show?',sev:3,w:'Gives rough dates for the roof, additions, driveway and trees near the sewer line.',
+  how:'In Google Maps, open Street View and use the time control to step back through past years. In Google Earth, use the historical imagery slider to see when the roof, additions or exterior changed.',
+  links:[['Google Maps','https://www.google.com/maps'],['Google Earth','https://earth.google.com/web/']]},
+ {t:'Is it on the Heritage Register?',sev:4,w:'Heritage listing can limit renovations and add approval steps.',
+  how:'Go to toronto.ca and search for \u201cHeritage Register\u201d, then search the address. Also check the Toronto Maps layers for the property.',
+  links:[['City of Toronto','https://www.toronto.ca/'],['Toronto Maps','https://map.toronto.ca/']]},
+ {t:'What are the lot size, zoning and tax details?',sev:4,w:'Useful for future additions or a basement suite. The lot and zoning limit what you can build.',
+  how:'Use Toronto Maps to view the parcel and its zoning. MPAC shows assessment details, but year built is usually only visible to the owner.',
+  links:[['Toronto Maps','https://map.toronto.ca/'],['MPAC','https://www.mpac.ca/']]}
+];
+
+const HBP = [
+ 'You are buying or building a qualifying home in Canada and are a Canadian resident',
+ 'First-time buyer test: in the last 4 years, you did not live in a home you or your spouse or partner owned (confirm the exact wording with CRA)',
+ 'You have a written agreement to buy or build the home',
+ 'You plan to live in it as your main home within one year of buying',
+ 'Total HBP withdrawals are $60,000 or less per person',
+ 'Withdraw before you close, or within 30 days after you acquire the home',
+ 'Fill out Form T1036 and give it to your RRSP provider (ask how long they take to process it)',
+ 'You will repay 1/15 of the amount each year over 15 years, or the missed amount is added to your income'
+];
+
+const BROKER = [
+ {id:'b0',title:'Prepayment and lump sums',note:'How fast you can pay the mortgage down',items:[
+  ['What is the annual lump-sum limit?','Typically 10 to 20% of the original principal per year, so about $40,000 to $80,000 on a $400k mortgage. Anything within that limit is free.'],
+  ['When can I make the payment?','Some lenders allow lump sums on any date, others only on the anniversary date.'],
+  ['What is the penalty above the limit?','For a variable rate it is usually three months\u2019 interest on the excess. As a rough example, $100,000 at about 3.4% is around $850. Confirm how your lender calculates it, because some charge on the whole amount prepaid.'],
+  ['Can I pay down any amount at renewal with no penalty?','At the end of your term, you can usually pay down any amount with no penalty.'],
+  ['Can I raise my regular payments, and by how much?','Many lenders let you increase payments by a set percentage. Ask the limit and how often you can change it.']]},
+ {id:'b1',title:'Rate and product',note:'What you are signing up for',items:[
+  ['Fixed or variable, and what is the rate on each?','Ask for the actual rate, not just the posted rate, and whether it is the best rate you qualify for.'],
+  ['How long is the rate hold?','Ask how many days the quoted rate is guaranteed while you shop for a house.'],
+  ['How is the penalty calculated on a fixed rate?','Fixed penalties are often the greater of three months\u2019 interest or the interest rate differential. Ask for an example in dollars.'],
+  ['What term and amortization are available to me?','Ask what amortization a first-time buyer can get, and how it changes the payment.'],
+  ['Can I port or transfer the mortgage if I move or sell?','Ask what it costs and what the conditions are.']]},
+ {id:'b2',title:'Down payment and your RRSP',note:'Using the Home Buyers\u2019 Plan',items:[
+  ['Does the lender accept RRSP Home Buyers\u2019 Plan funds as my down payment?','Ask what proof they need and how far before closing the funds must be in your account.'],
+  ['How long does the RRSP withdrawal take to arrive?','Ask your RRSP provider too, since they must complete Form T1036.'],
+  ['What is the minimum down payment, and what does mortgage default insurance cost?','Ask for the premium in dollars and whether it is added to the mortgage.']]},
+ {id:'b3',title:'Fees and closing costs',note:'The money on top of the price',items:[
+  ['Which fees apply: appraisal, legal, title insurance, lender or broker fees?','Ask for the full list in writing with amounts.'],
+  ['What land transfer tax rebates apply to a first-time buyer?','Ask about both the Ontario and Toronto land transfer taxes.'],
+  ['Are there cashback offers, and what are the strings attached?','Cashback often comes with a higher rate or a larger penalty.']]},
+ {id:'b4',title:'Buying an older home',note:'Matters for a 1950 house',items:[
+  ['Will the lender finance an older home that needs work?','Ask about conditions based on the inspection or appraisal.'],
+  ['Is there a purchase-plus-improvements mortgage?','This can roll repair costs into the mortgage. Ask how it works and what it costs.'],
+  ['What if insurance is refused because of the wiring or panel?','Ask whether that can stop the mortgage and what the lender requires as proof of insurance.']]},
+ {id:'b5',title:'Approval and paperwork',note:'Avoid surprises',items:[
+  ['Is this a pre-approval or a full approval, and how long does it last?','Ask what could change it between now and closing.'],
+  ['What documents do you need from me?','Ask for the whole list up front, including proof of down payment.'],
+  ['What rate was I qualified at?','Ask how much room you have if rates change before closing.']]}
+];
+
+// flatten
+const ITEMS = [];
+ONLINE.forEach((o,i)=>o.k='o:'+i);
+DATA.forEach(s => s.items.forEach((it,i) => ITEMS.push({k:s.id+':'+i,t:it[0],sev:it[1],flag:it[2]||'',sec:s.title,sid:s.id})));
+
+const TABS = [{id:'top',label:'Top 10 questions'},{id:'sev',label:'By severity'},{id:'area',label:'By area'},{id:'rrsp',label:'RRSP 90-day counter'},{id:'broker',label:'Ask your broker'},{id:'budget',label:'Monthly budget'}];
+const INTRO = {
+ top:'The ten questions that matter most, from most to least serious. Settle the first four before anything cosmetic.',
+ sev:'Every checklist item, grouped from deal-breakers down to minor.',
+ area:'Every checklist item, grouped by area of the house.',
+ online:'Things you can confirm for free from your couch, with where to look. Ordered from most to least serious.',
+ rrsp:'Counts the days since your RRSP contribution so you know when you can withdraw under the Home Buyers\u2019 Plan.',
+ broker:'Questions to ask your mortgage broker. Tick each one when asked and write down the answer.',
+ budget:'Your essential monthly baseline for a family of three, with no daycare or car loan.'};
+
+const $ = (s,el=document)=>el.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function tween(el,to,format,dur=700){
+  cancelAnimationFrame(el._raf);
+  const from=el._cur??0;
+  if(RM.matches||from===to){el._cur=to;el.textContent=format(to);return;}
+  const t0=performance.now();
+  el.textContent=format(from);
+  const step=now=>{
+    const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el._cur=Math.round(from+(to-from)*e);el.textContent=format(el._cur);
+    if(p<1)el._raf=requestAnimationFrame(step);
+  };
+  el._raf=requestAnimationFrame(step);
+}
+const FX=(()=>{
+  let cv,ctx,parts=[],raf=0;
+  const size=()=>{const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);};
+  const ensure=()=>{if(cv)return;cv=document.createElement('canvas');cv.className='fx';cv.setAttribute('aria-hidden','true');document.body.append(cv);ctx=cv.getContext('2d');size();addEventListener('resize',size);};
+  const colors=()=>{const cs=getComputedStyle(document.documentElement);return ['--fg','--accent','--mid','--accent'].map(v=>cs.getPropertyValue(v).trim());};
+  const loop=()=>{
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    parts=parts.filter(p=>p.life>0);
+    for(const p of parts){
+      p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life--;
+      ctx.save();ctx.globalAlpha=Math.min(1,p.life/25);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.scale(1,Math.cos(p.r*1.7));
+      ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+    }
+    raf=parts.length?requestAnimationFrame(loop):0;
+  };
+  const start=()=>{if(!raf)raf=requestAnimationFrame(loop);};
+  return {
+    burst(x,y,{n=70,power=10,size=1,life=90}={}){
+      if(RM.matches)return;ensure();const c=colors();
+      for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=power*(.3+Math.random()*.7);
+        parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-power*.35,g:.25,drag:.96,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(4+Math.random()*5)*size,h:(6+Math.random()*7)*size,c:c[i%c.length],life:life*(.6+Math.random()*.6)});}
+      start();
+    },
+    rain(n=180){
+      if(RM.matches)return;ensure();const c=colors();
+      for(let i=0;i<n;i++)parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,g:.05,drag:.995,r:Math.random()*6,vr:(Math.random()-.5)*.3,w:5+Math.random()*6,h:8+Math.random()*8,c:c[i%c.length],life:260+Math.random()*80});
+      start();
+    }
+  };
+})();
+let toastTimer;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+function replay(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+function moveInk(){
+  const b=$('#tabs [aria-selected="true"]'),ink=$('#tabs .ink');if(!b||!ink)return;
+  ink.style.width=b.offsetWidth+'px';ink.style.transform=`translateX(${b.offsetLeft}px)`;
+}
+function animateView(){
+  const v=$('#view');
+  replay($('#intro'),'rise');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>v.querySelectorAll('[data-w]').forEach(i=>{i.style.width=i.dataset.w+'%';})));
+  if(RM.matches)return;
+  v.querySelectorAll(':scope > :not(ol,ul), :scope > ol > li, :scope > ul > li, :scope > section > *').forEach((el,i)=>{el.style.setProperty('--i',Math.min(i,16));el.classList.add('rise');});
+  const rl=$('#rrLeft');if(rl){rl._cur=90;tween(rl,Number(rl.dataset.to),String,1100);}
+}
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let checked=store.get('hbc2.checked',{});
+let tab=store.get('hbc2.tab','top');
+if(!TABS.some(t=>t.id===tab))tab='top';
+let open=new Set(store.get('hbc2.open',['s1','research','b0']));
+let notes=store.get('hbc2.notes',{});
+
+// group: 'any' = paid whether you rent or own, 'own' = only because you own the home
+const BUDGET = [
+  ['Groceries & Household Staples',400,'any'],['Property Taxes',500,'own'],['Utilities',300,'any'],
+  ['Car Gas',200,'any'],['Basic Home Maintenance',100,'own'],['Car Insurance',200,'any'],
+  ['Child & Health Basics',150,'any'],['Internet & Cell Phones',150,'any'],
+  ['Home Insurance',125,'own'],['Routine Car Maintenance',100,'any']
+];
+const BUDGET_ROWS=[['Mortgage Payment',0,'own'],...BUDGET];
+const BUDGET_GROUPS=[
+  {id:'any',title:'Everyday essentials',note:'You pay these whether you rent or own'},
+  {id:'own',title:'Costs of owning',note:'Only because you own the home'}
+];
+const money=n=>n.toLocaleString('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0});
+function mortgagePayment(amount,rate){
+  // Canadian fixed-rate estimate: nominal annual interest compounded semi-annually.
+  const monthly=Math.expm1(Math.log1p(rate/200)/6);
+  return monthly===0?amount/300:amount*monthly/-Math.expm1(-300*Math.log1p(monthly));
+}
+const BUDGET_CONTROLS = [
+  {key:'downPayment',id:'down-payment',label:'Down payment',max:1500000,step:1,value:300000,presets:[300000,350000,400000]},
+  {key:'rate',id:'mortgage-rate',label:'Interest rate (%)',max:15,step:0.01,value:4},
+  {key:'tax',id:'property-tax',label:'Property taxes (monthly)',max:3000,step:1,value:490}
+];
+function budgetHTML(){
+  const saved=store.get('hbc2.budget',{});
+  const savedDownPayment=Number.isFinite(saved?.downPayment)&&saved.downPayment>=0&&saved.downPayment<=1500000?saved.downPayment:300000;
+  const initialHousePrice=Number.isFinite(saved?.housePrice)&&saved.housePrice>=savedDownPayment&&saved.housePrice<=3000000
+    ?saved.housePrice
+    :Number.isFinite(saved?.amount)&&saved.amount>=0&&saved.amount<=1500000
+      ?Math.min(3000000,saved.amount+savedDownPayment)
+      :600000;
+  return `<section aria-labelledby="budget-title">
+    <h1 id="budget-title" class="budget-heading">Complete monthly essential budget</h1>
+    <p class="muted budget-subtitle">Family of 3 &middot; No daycare &middot; No car loan &middot; All amounts in CAD</p>
+    <div class="budget-summary" aria-live="polite" aria-atomic="true">
+      <div>
+        <span class="muted">Total essential monthly cost</span>
+        <strong id="budget-total" class="budget-total"></strong>
+        <p id="budget-housing-payment"></p>
+      </div>
+      <div class="budget-split">${BUDGET_GROUPS.map(g=>`<div class="budget-split-${g.id}"><span>${g.title}</span><b id="budget-sub-${g.id}"></b><small>${g.note}</small></div>`).join('')}</div>
+    </div>
+    <div class="budget-controls">
+      <div class="budget-house-price">
+        <label for="house-price">Total house price <output id="house-price-value" for="house-price"></output></label>
+        <input id="house-price" type="range" min="${savedDownPayment}" max="3000000" step="1" value="${initialHousePrice}" data-budget="housePrice" aria-describedby="mortgage-assumptions">
+        <div class="budget-range"><span id="house-price-min"></span><span id="house-price-max"></span></div>
+        <div class="budget-presets" role="group" aria-label="House price presets">${[600000,650000,700000,750000,800000].map(price=>`<button type="button" class="rr-toggle" data-budget-preset="${price}" data-budget-target="house-price" aria-pressed="false">${price/1000}k</button>`).join('')}</div>
+      </div>
+      <div class="budget-calculated"><span>Mortgage amount</span><output id="mortgage-amount" aria-live="polite"></output></div>
+      ${BUDGET_CONTROLS.map(control=>{
+        const {key,id,label,max,step}=control;
+        const value=Number.isFinite(saved?.[key])&&saved[key]>=0&&saved[key]<=max?saved[key]:control.value;
+        const format=n=>key==='rate'?n.toFixed(2)+'%':money(n);
+        return `<div><label for="${id}">${label} <output id="${id}-value" for="${id}"></output></label>
+          <input id="${id}" type="range" min="0" max="${max}" step="${step}" value="${value}" data-budget="${key}" aria-label="${label} slider" aria-describedby="mortgage-assumptions">
+          <div class="budget-range"><span>${format(0)}</span><span>${format(max)}</span></div>
+          ${control.presets?`<div class="budget-presets" role="group" aria-label="${label} presets">${control.presets.map(amount=>`<button type="button" class="rr-toggle" data-budget-preset="${amount}" data-budget-target="${id}" aria-pressed="${value===amount}">${amount/1000}k</button>`).join('')}</div>`:''}
+          </div>
+          ${key==='tax'?`<form id="annual-tax-form" class="annual-tax">
+            <label for="annual-tax">Yearly property tax (CAD)</label>
+            <div class="annual-tax-entry"><input id="annual-tax" type="text" inputmode="decimal" data-max="${max*12}" value="${value*12}" required aria-describedby="annual-tax-help"><button type="submit" class="ghost">Apply</button></div>
+            <p id="annual-tax-help">Press Enter or Apply. Divided by 12 and rounded to the nearest dollar for the monthly budget (up to ${money(max*12)}/year).</p>
+          </form>`:''}`;
+      }).join('')}
+    </div>
+    <p id="mortgage-assumptions" class="note-box">Mortgage amount is total house price minus down payment. The payment estimate uses a 25-year amortization, monthly payments and Canadian fixed-rate semi-annual compounding. Closing costs and financed mortgage insurance are excluded. Payments are rounded to the nearest dollar. Taxes and home insurance are listed separately below; lender quotes may differ.</p>
+    <table class="budget-table">
+      <caption>Monthly breakdown, split into costs you would have anyway and costs of owning. Adjust the mortgage and property taxes; other essentials stay fixed.</caption>
+      <thead><tr><th scope="col">Expense category</th><th scope="col">Monthly cost</th><th scope="col">Share</th></tr></thead>
+      ${BUDGET_GROUPS.map(g=>`<tbody class="budget-group budget-group-${g.id}">
+        <tr class="budget-group-head"><th scope="rowgroup" colspan="3">${g.title}<span>${g.note}</span></th></tr>
+        ${BUDGET_ROWS.map((row,i)=>row[2]!==g.id?'':`<tr><th scope="row">${esc(row[0])}<div class="bar" aria-hidden="true"><i id="budget-bar-${i}"></i></div></th><td id="budget-cost-${i}"></td><td id="budget-share-${i}"></td></tr>`).join('')}
+        <tr class="budget-subtotal"><th scope="row">Subtotal: ${g.title.toLowerCase()}</th><td id="budget-subtotal-${g.id}"></td><td id="budget-subshare-${g.id}"></td></tr>
+      </tbody>`).join('')}
+      <tfoot><tr><th scope="row">Total essentials</th><td id="budget-table-total"></td><td>100%</td></tr></tfoot>
+    </table>
+    <p class="muted">Original baseline: $1,500 mortgage + $2,775 other essentials = $4,275/month. If you rent instead, replace the costs of owning with rent plus tenant insurance (usually $20 to $40/month). Utilities are counted as everyday because most renters pay some of them, though owners usually also pay water and more of the heating. This is an essentials-only estimate, excluding savings, discretionary spending and one-time closing costs. Rounded shares may not add to exactly 100%.</p>
+  </section>`;
+}
+function updateBudget(){
+  const housePriceControl=$('#house-price'), downPayment=Number($('#down-payment').value);
+  housePriceControl.min=downPayment;
+  if(Number(housePriceControl.value)<downPayment)housePriceControl.value=downPayment;
+  const housePrice=Number(housePriceControl.value);
+  const amount=housePrice-downPayment, rate=Number($('#mortgage-rate').value), tax=Number($('#property-tax').value);
+  const payment=Math.round(mortgagePayment(amount,rate));
+  const costs=BUDGET_ROWS.map(([label,cost])=>label==='Mortgage Payment'?payment:label==='Property Taxes'?tax:cost), total=costs.reduce((sum,cost)=>sum+cost,0);
+  BUDGET_CONTROLS.forEach(({key,id})=>{
+    const value=Number($('#'+id).value), formatted=key==='rate'?value.toFixed(2)+'%':money(value);
+    $('#'+id+'-value').textContent=formatted;
+    $('#'+id).setAttribute('aria-valuetext',formatted);
+  });
+  tween($('#budget-total'),total,money,500);
+  const maxPrice=3000000;
+  housePriceControl.setAttribute('aria-valuetext',money(Number(housePriceControl.value)));
+  $('#mortgage-amount').textContent=money(amount);
+  $('#house-price-value').textContent=money(Number(housePriceControl.value));
+  $('#house-price-min').textContent=money(downPayment);
+  $('#house-price-max').textContent=money(maxPrice);
+  document.querySelectorAll('[data-budget-preset]').forEach(button=>{
+    const slider=$('#'+button.dataset.budgetTarget), value=Number(button.dataset.budgetPreset);
+    button.setAttribute('aria-pressed',value===Number(slider.value)?'true':'false');
+    button.disabled=value<Number(slider.min)||value>Number(slider.max);
+  });
+  $('#budget-table-total').textContent=money(total);
+  $('#budget-housing-payment').textContent=`Mortgage + property tax: ${money(payment+tax)}/month`;
+  costs.forEach((cost,i)=>{
+    const share=cost/total*100;
+    $('#budget-cost-'+i).textContent=money(cost);
+    $('#budget-share-'+i).textContent=share.toFixed(1)+'%';
+    $('#budget-bar-'+i).style.width=share+'%';
+  });
+  BUDGET_GROUPS.forEach(({id})=>{
+    const sub=costs.reduce((sum,cost,i)=>BUDGET_ROWS[i][2]===id?sum+cost:sum,0);
+    tween($('#budget-sub-'+id),sub,money,500);
+    $('#budget-subtotal-'+id).textContent=money(sub);
+    $('#budget-subshare-'+id).textContent=(sub/total*100).toFixed(1)+'%';
+  });
+}
+function saveBudget(){
+  store.set('hbc2.budget',{
+    housePrice:Number($('#house-price').value),
+    ...Object.fromEntries(BUDGET_CONTROLS.map(({key,id})=>[key,Number($('#'+id).value)]))
+  });
+}
+
+function itemRow(it,showSec){
+  return `<li><label><input type="checkbox" data-k="${it.k}" ${checked[it.k]?'checked':''}><span class="box"></span>
+  <span class="txt"><span class="t">${esc(it.t)}</span>${showSec?`<span class="where">${esc(it.sec)}</span>`:''}${it.flag?`<span class="flag">${esc(it.flag)}</span>`:''}</span>
+  <span class="sev s${it.sev}">${SEV[it.sev]}</span></label></li>`;
+}
+function group(id,title,note,list,showSec){
+  const n=list.filter(i=>checked[i.k]).length;
+  return `<details data-id="${id}" class="${n===list.length?'done':''}" ${open.has(id)?'open':''}>
+  <summary><h2>${esc(title)}</h2><span class="note">${esc(note)}</span><span class="tally">${n}/${list.length}</span><span class="chev"></span></summary>
+  <ul class="items">${list.map(i=>itemRow(i,showSec)).join('')}</ul></details>`;
+}
+
+const dnum=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
+const fmt=n=>new Date(n*864e5).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
+function rrspHTML(){
+  const start=store.get('hbc2.rrspStart','2026-10-20');
+  const ok=/^\d{4}-\d{2}-\d{2}$/.test(start);
+  const field=v=>`<label for="rrspDate">RRSP contribution date</label><input id="rrspDate" type="date" class="property" value="${v}">`;
+  let hero;
+  if(!ok){hero=`<div class="rr"><div class="rr-num"><span>?</span><small>days left</small></div><div class="rr-side">${field('')}<p class="rr-status muted">Pick the date your RRSP provider received the contribution.</p></div></div>`;}
+  else{
+    const [y,m,d]=start.split('-').map(Number), a=dnum(y,m,d), t=new Date(), today=dnum(t.getFullYear(),t.getMonth()+1,t.getDate());
+    const elapsed=today-a, left=Math.max(0,90-elapsed), pct=Math.min(100,Math.max(0,elapsed/90*100));
+    const status=elapsed<0?'That date is in the future.':elapsed<90?`Day ${elapsed} of 90. Safe to withdraw from ${fmt(a+91)}.`:elapsed<91?`90 days complete today. Safe to withdraw from tomorrow, ${fmt(a+91)}.`:`Past the safe day (${fmt(a+91)}). You can withdraw.`;
+    hero=`<div class="rr"><div class="rr-num"><span id="rrLeft" data-to="${left}">${left}</span><small>${left===1?'day left':'days left'}</small></div><div class="rr-side">${field(start)}<p class="rr-status">${status}</p></div></div>
+    <div class="rr-prog"><div class="bar"><i data-w="${pct}"></i></div><div class="rr-ticks"><span>Day 0</span><span>Day 45</span><span>Day 90</span></div></div>
+    <div class="rr-dates"><div><b>${fmt(a+89)}</b><span>CRA 89-day mark</span></div><div><b>${fmt(a+90)}</b><span>90 days complete</span></div><div class="key"><b>${fmt(a+91)}</b><span>Safe to withdraw</span></div></div>`;
+  }
+  return hero+`<details class="rr-note"><summary><h2>How the 90-day rule works</h2><span class="chev"></span></summary>
+  <p>CRA looks at the 89-day period before you withdraw. Contributions made in that period may not be fully tax-deductible if your RRSP value after the withdrawal is lower than those contributions.</p>
+  <ul><li>Withdrawing early may cost you a tax deduction. It does not block the plan.</li><li>The safe day is one day after the full 90, which adds a small buffer.</li><li>Count from the day your RRSP provider received the money, not the day you decided to contribute.</li></ul>
+  <p>I am not a tax advisor, so confirm with your RRSP provider or CRA.</p></details>
+  <h2 class="h2">Home Buyers\u2019 Plan checklist</h2><ul class="items">${HBP.map((t,i)=>`<li><label><input type="checkbox" data-k="h:${i}" ${checked['h:'+i]?'checked':''}><span class="box"></span><span class="txt"><span class="t">${esc(t)}</span></span></label></li>`).join('')}</ul>
+  <a class="pill" href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/what-home-buyers-plan/withdraw-funds-rrsp-s-under-home-buyers-plan.html" target="_blank" rel="noopener noreferrer">CRA: how to withdraw under the HBP</a>
+  <section class="rr-reference" aria-labelledby="closing-reference-title">
+    <h2 id="closing-reference-title">Closing timing reference</h2>
+    <p>Planning notes for coordinating an HBP withdrawal with your closing date. Confirm eligibility and processing times with CRA, your lawyer and your RRSP provider.</p>
+    <div class="rr-toggles" role="group" aria-label="Choose a closing strategy">
+      <button class="rr-toggle" type="button" data-closing-option="a" aria-pressed="true">Option A · Use RRSP for closing</button>
+      <button class="rr-toggle" type="button" data-closing-option="b" aria-pressed="false">Option B · Bridge funds</button>
+    </div>
+    <div class="rr-option" data-closing-panel="a" aria-labelledby="closing-option-a">
+      <h3 id="closing-option-a">Option A: Use RRSP funds for closing</h3>
+      <p>Use this approach when your HBP withdrawal can be processed before closing.</p>
+      <ul>
+        <li><b>Target closing date:</b> February 2, 2027, or later.</li>
+        <li><b>Tuesday, January 19, 2027 (Day 91):</b> Submit Form T1036 to TD before closing, as soon as the 90-day holding period is complete.</li>
+        <li><b>Processing buffer:</b> This allows about 10 business days for TD to process the withdrawal before closing. Confirm TD's current processing time and leave extra time if possible.</li>
+      </ul>
+    </div>
+    <div class="rr-option" data-closing-panel="b" aria-labelledby="closing-option-b" hidden>
+      <h3 id="closing-option-b">Option B: Earliest Possible Closing (Using Bridge Funds)</h3>
+      <p>Choose this option if the seller insists on an earlier closing and you have other cash available temporarily.</p>
+      <ul>
+        <li><b>Target closing date:</b> Monday, January 4, 2027, or later. A Monday or other business day helps ensure the land registry is open.</li>
+        <li><b>January 4, 2027:</b> Close using temporary bridge cash. The 30-day post-closing HBP withdrawal window runs until February 3, 2027.</li>
+        <li><b>Tuesday, January 19, 2027 (Day 91):</b> Submit Form T1036 to TD as soon as the 90-day holding period is complete.</li>
+        <li><b>By February 3, 2027:</b> This leaves 15 calendar days (about 11 business days) for TD to process the withdrawal before the 30-day post-closing window ends. Processing times are not guaranteed, so confirm them with TD before relying on this schedule.</li>
+      </ul>
+    </div>
+    <h3>Summary comparison</h3>
+    <div class="rr-table-wrap"><table class="rr-table">
+      <thead><tr><th>Strategy</th><th>Ideal closing date</th><th>When you submit Form T1036</th><th>Buffer for TD processing</th></tr></thead>
+      <tbody>
+        <tr><td>Use RRSP for closing</td><td>February 2, 2027 or later</td><td>January 19, 2027 (before closing)</td><td>10 business days before closing</td></tr>
+        <tr><td>Bridge &amp; withdraw after</td><td>January 4, 2027 or later</td><td>January 19, 2027 (after closing)</td><td>About 11 business days before the deadline</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Reference: <a class="rr-source" href="https://www.google.com/goto?url=CAESlAEBxCJF1_XzKSCDQB6-vQXp9LiJVHRMipNJgniehzcJc8AIPcH3RVw7O8i_CwDQpaFchOXIFOm8EDkQ-BjMoNNt5tvvLgrbvHCm8yBcjQ_rj7QIoCUH1qXfTOEyS0RPZnEF6CHeytivDrHh0RoT7LrAxPMGahQRe3n4LXebz1gXJ3O1yUvr9zX03T9hnsxy1alHPP0X" target="_blank" rel="noopener noreferrer">Source [1]</a></p>
+    <div class="rr-question"><b>To confirm TD's withdrawal steps</b><p>Are your TD RRSP funds held in cash/savings or investments (such as mutual funds or stocks), and are they with TD Canada Trust or TD Direct Investing? Processing steps and timing may differ.</p></div>
+  </section>`;
+}
+function brokerGroup(g,gi){
+  const n=g.items.filter((_,i)=>checked['b:'+gi+':'+i]).length;
+  return `<details data-id="${g.id}" class="${n===g.items.length?'done':''}" ${open.has(g.id)?'open':''}>
+  <summary><h2>${esc(g.title)}</h2><span class="note">${esc(g.note)}</span><span class="tally">${n}/${g.items.length}</span><span class="chev"></span></summary>
+  <ul class="ask">${g.items.map((it,i)=>{const k='b:'+gi+':'+i;return `<li><label><input type="checkbox" data-k="${k}" ${checked[k]?'checked':''}><span class="box"></span><span class="txt"><span class="q">${esc(it[0])}</span><span class="d">${esc(it[1])}</span></span></label>
+  <input class="ans" data-n="${k}" value="${esc(notes[k]||'')}" placeholder="What they said" aria-label="Answer"></li>`}).join('')}</ul></details>`;
+}
+function render(){
+  let h='';
+  if(tab==='top'){
+    h='<ol class="rank">'+TOP10.map((q,i)=>`<li><label><input type="checkbox" data-k="q:${i}" ${checked['q:'+i]?'checked':''}><span class="box"></span>
+      <span class="n">${i+1}</span><span class="txt"><h3>${esc(q.t)}</h3><p>${esc(q.w)}</p><span class="cost">${esc(q.c)}</span></span></label></li>`).join('')+'</ol>';
+  }else if(tab==='sev'){
+    h=[1,2,3,4].map(s=>group('s'+s,SEV[s],SEV_NOTE[s],ITEMS.filter(i=>i.sev===s),true)).join('');
+  }else if(tab==='online'){
+    h='<p class="note-box">Insurance quotes, the sewer scope and the home inspection are not online checks. Do those before you waive conditions.</p><ul class="online">'+ONLINE.map(o=>`<li><label class="row"><input type="checkbox" data-k="${o.k}" ${checked[o.k]?'checked':''}><span class="box"></span>
+      <span class="txt"><h3>${esc(o.t)}</h3><p class="what">${esc(o.w)}</p></span><span class="sev s${o.sev}">${SEV[o.sev]}</span></label>
+      <p class="how">${esc(o.how)}</p><div class="links">${o.links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener noreferrer">${esc(l[0])}</a>`).join('')}</div></li>`).join('')+'</ul>';
+  }else if(tab==='rrsp'){
+    h=rrspHTML();
+  }else if(tab==='broker'){
+    h=BROKER.map(brokerGroup).join('');
+  }else if(tab==='budget'){
+    h=budgetHTML();
+  }else{
+    h=DATA.map(s=>group(s.id,s.title,s.note,ITEMS.filter(i=>i.sid===s.id),false)).join('');
+  }
+  $('#hero').hidden=(tab==='rrsp'||tab==='broker'||tab==='budget');
+  $('#reset').hidden=tab==='budget';
+  $('#view').innerHTML=h;
+  if(tab==='budget'){
+    updateBudget();
+    if(!RM.matches){
+      const bars=[...$('#view').querySelectorAll('.budget-table .bar i')], widths=bars.map(b=>b.style.width);
+      bars.forEach(b=>{b.style.width='0';});
+      void document.body.offsetWidth;
+      bars.forEach((b,i)=>{b.style.transitionDelay=(200+i*50)+'ms';b.style.width=widths[i];
+        b.addEventListener('transitionend',()=>{b.style.transitionDelay='';},{once:true});});
+    }
+  }
+  $('#intro').textContent=INTRO[tab];
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===tab));
+  moveInk();
+  animateView();
+  progress();
+}
+let lastPct=0;
+function progress(){
+  const done=ITEMS.filter(i=>checked[i.k]).length, total=ITEMS.length, pct=Math.round(done/total*100);
+  tween($('#pct'),pct,String,900); $('#bar').style.width=pct+'%';
+  $('#big').classList.toggle('complete',pct===100);
+  $('#logo').classList.toggle('lit',pct===100);
+  lastPct=pct;
+  const q=TOP10.filter((_,i)=>checked['q:'+i]).length;
+  $('#count').textContent=`${done} of ${total} checklist items checked, ${q} of 10 top questions answered`;
+}
+
+$('#tabs').innerHTML=TABS.map(t=>`<button role="tab" data-id="${t.id}">${t.label}</button>`).join('')+'<span class="ink" aria-hidden="true"></span>';
+addEventListener('resize',moveInk);
+document.fonts&&document.fonts.ready.then(moveInk);
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.id===tab)return;tab=b.dataset.id;store.set('hbc2.tab',tab);render();});
+$('#view').addEventListener('click',e=>{
+  const preset=e.target.closest('[data-budget-preset]');
+  if(preset){
+    const slider=$('#'+preset.dataset.budgetTarget);
+    slider.value=preset.dataset.budgetPreset;
+    slider.dispatchEvent(new Event('input',{bubbles:true}));
+    return;
+  }
+  const button=e.target.closest('[data-closing-option]');if(!button)return;
+  const reference=button.closest('.rr-reference'), option=button.dataset.closingOption;
+  reference.querySelectorAll('[data-closing-option]').forEach(b=>b.setAttribute('aria-pressed',b===button?'true':'false'));
+  reference.querySelectorAll('[data-closing-panel]').forEach(panel=>{panel.hidden=panel.dataset.closingPanel!==option;});
+});
+$('#view').addEventListener('change',e=>{
+  if(e.target.id==='rrspDate'){store.set('hbc2.rrspStart',e.target.value);render();return;}
+  const k=e.target.dataset.k;if(!k)return;
+  checked[k]=e.target.checked;store.set('hbc2.checked',checked);
+  const on=e.target.checked, box=e.target.nextElementSibling;
+  const r=box.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+  if(on){replay(box,'pop');FX.burst(x,y,{n:14,power:4.5,size:.6,life:40});}
+  const det=e.target.closest('details');
+  if(det){const boxes=det.querySelectorAll('input[type=checkbox]');const n=[...boxes].filter(b=>b.checked).length;
+    const tally=$('.tally',det);tally.textContent=n+'/'+boxes.length;replay(tally,'bump');det.classList.toggle('done',n===boxes.length);
+    if(on&&n===boxes.length){FX.burst(x,y,{n:90,power:11});toast(`${$('h2',det).textContent}: all checked`);}}
+  const before=lastPct;
+  progress();
+  if(on&&k.startsWith('q:')&&TOP10.every((_,i)=>checked['q:'+i])){FX.rain();toast('All 10 top questions answered');}
+  else if(on&&before<100&&lastPct===100){FX.rain(260);toast('Every checklist item is checked');}
+});
+$('#view').addEventListener('input',e=>{
+  if(e.target.id==='annual-tax')e.target.setCustomValidity('');
+  if(e.target.dataset.budget){
+    if(e.target.id==='property-tax')$('#annual-tax').value=Number(e.target.value)*12;
+    updateBudget();
+    saveBudget();
+    return;
+  }
+  const n=e.target.dataset&&e.target.dataset.n;if(!n)return;notes[n]=e.target.value;store.set('hbc2.notes',notes);
+});
+$('#view').addEventListener('submit',e=>{
+  if(e.target.id!=='annual-tax-form')return;
+  e.preventDefault();
+  const annualTax=$('#annual-tax'), raw=annualTax.value.trim();
+  const validFormat=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw);
+  const amount=Number(raw.replace(/,/g,''));
+  const max=Number(annualTax.dataset.max);
+  annualTax.setCustomValidity(validFormat&&Number.isFinite(amount)&&amount<=max?'':`Enter a yearly tax amount up to ${money(max)}, using commas only as thousands separators.`);
+  if(!e.target.reportValidity())return;
+  $('#property-tax').value=Math.round(amount/12);
+  updateBudget();
+  saveBudget();
+});
+$('#view').addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  e.target.open?open.add(id):open.delete(id);store.set('hbc2.open',[...open]);},true);
+$('#reset').addEventListener('click',()=>{if(confirm('Clear every checkmark?')){checked={};store.set('hbc2.checked',checked);render();}});
+const prop=$('#property');prop.value=store.get('hbc2.property','');prop.addEventListener('input',()=>store.set('hbc2.property',prop.value));
+document.documentElement.dataset.theme=store.get('hbc2.theme','dark');
+$('#theme').addEventListener('click',e=>{
+  const apply=()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;store.set('hbc2.theme',n);};
+  if(!document.startViewTransition||RM.matches){apply();return;}
+  const r=e.currentTarget.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const rad=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy));
+  document.startViewTransition(apply).ready.then(()=>document.documentElement.animate(
+    {clipPath:[`circle(0px at ${cx}px ${cy}px)`,`circle(${rad}px at ${cx}px ${cy}px)`]},
+    {duration:650,easing:'cubic-bezier(.6,0,.2,1)',pseudoElement:'::view-transition-new(root)'}));
+});
+render();
+</script>
+</body>
+</html>
