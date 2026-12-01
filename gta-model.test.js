@@ -4,18 +4,22 @@ const {calculate,defaults}=require('./gta-model.js');
 
 test('default city results match the original model',()=>{
   const expected=[
-    [454124,190803,50],
-    [482614,217128,200],
-    [596288,194852,1066],
-    [593558,201803,1006]
+    [511104,190803,350],
+    [539593,217128,500],
+    [649198,194852,1366],
+    [647176,201803,1306]
   ];
   defaults.cities.forEach((city,i)=>{
     const result=calculate(defaults.global,city);
     assert.deepEqual([result.fair,result.needed,result.monthly.left].map(Math.round),expected[i]);
   });
   const scarborough=calculate(defaults.global,defaults.cities[0]);
-  assert.deepEqual(scarborough.sensitivity.map(item=>Math.round(item.price)),[490276,454124,421470,392021]);
-  assert.deepEqual(scarborough.projection.map(item=>Math.round(item.price)),[454124,476318,499421,523472,548508,574572]);
+  assert.deepEqual(scarborough.sensitivity.map(item=>Math.round(item.price)),[551791,511104,474352,441208]);
+  assert.deepEqual(scarborough.projection.map(item=>Math.round(item.price)),[511104,535633,561169,587751,615423,644229]);
+});
+
+test('default income increases each previous area input by $10,000',()=>{
+  assert.deepEqual(defaults.cities.map(city=>city.income),[105000,110000,138000,136000]);
 });
 
 test('zero income produces a zero supported price without losing fixed costs',()=>{

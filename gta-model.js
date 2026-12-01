@@ -2,12 +2,16 @@ const GTA = (() => {
   const defaults = {
     global:{share:40,tds:44,rate:4.4,years:25,down:20,maint:1,fixed:510,debt:0,taxrate:24,grocery:1300,other:1500,gdp:1.8,inflation:2.3},
     cities:[
-      {name:'Scarborough',income:95000,ptax:.76,market:1000000,gi:1},
-      {name:'East York',income:100000,ptax:.76,market:1150000,gi:1},
-      {name:'Ajax',income:128000,ptax:1.30,market:950000,gi:.98},
-      {name:'Pickering',income:126000,ptax:1.20,market:1000000,gi:.98}
+      {name:'Scarborough',income:105000,ptax:.76,market:1000000,gi:1},
+      {name:'East York',income:110000,ptax:.76,market:1150000,gi:1},
+      {name:'Ajax',income:138000,ptax:1.30,market:950000,gi:.98},
+      {name:'Pickering',income:136000,ptax:1.20,market:1000000,gi:.98}
     ]
   };
+  const previousDefaultIncomeSets=[
+    [95000,100000,128000,126000],
+    [122250,122250,122250,122250]
+  ];
   const controls = [
     ['share','Share of gross income for housing','%',25,50,1],
     ['tds','Maximum total debt share','%',30,50,1],
@@ -32,6 +36,10 @@ const GTA = (() => {
       && saved.cities.every((c,i)=>c.name===defaults.cities[i].name&&c.gi===defaults.cities[i].gi&&['income','ptax','market'].every(key=>Number.isFinite(c[key])&&c[key]>=0&&c[key]<=(key==='ptax'?100:1000000000)));
     if(saved&&!valid)toast('Saved GTA model inputs were invalid; defaults restored');
     state=valid?saved:structuredClone(defaults);
+    if(valid&&previousDefaultIncomeSets.some(incomes=>state.cities.every((city,i)=>city.income===incomes[i]))){
+      state.cities.forEach((city,i)=>{city.income=defaults.cities[i].income;});
+      store.set('hbc2.gta',state);
+    }
   }
   function factor(g,rate){
     const monthly=Math.expm1(Math.log1p(rate/200)/6);
@@ -61,7 +69,7 @@ const GTA = (() => {
     return `<section aria-labelledby="gta-title">
       <h1 id="gta-title" class="workspace-heading">East GTA affordability model</h1>
       <p class="muted">Estimate what household incomes can support for a 3-bedroom, 2-bathroom home in Scarborough, East York, Ajax and Pickering. These illustrative inputs are not current market data or a valuation.</p>
-      <details class="model-assumptions" open><summary><h2>Model assumptions</h2><span class="chev"></span></summary>
+      <details class="model-assumptions"><summary><h2>Model assumptions</h2><span class="chev"></span></summary>
         <div class="model-controls">${controls.map(([key,label,unit,min,max,step])=>`<label class="model-control" for="gta-${key}">${label}<output id="gta-value-${key}">${state.global[key]} ${unit}</output><input id="gta-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${state.global[key]}" data-gta-global="${key}"></label>`).join('')}</div>
       </details>
       <p class="note-box">The model uses the lower of the housing and total-debt limits, Canadian semi-annual mortgage compounding, and estimated tax and maintenance. Groceries and other essentials affect cash left over, not the supported price. Mortgage default insurance premiums, closing costs, stress testing and other lender requirements are excluded. Verify all inputs and consult a professional.</p>
