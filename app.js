@@ -442,16 +442,47 @@ function updateScores(){
 }
 const dnum=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
 const fmt=n=>new Date(n*864e5).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
+function rrspTiming(start,now=new Date()){
+  if(typeof start!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(start))return null;
+  const [y,m,d]=start.split('-').map(Number), a=dnum(y,m,d), date=new Date(a*864e5);
+  if(date.getUTCFullYear()!==y||date.getUTCMonth()+1!==m||date.getUTCDate()!==d)return null;
+  const today=dnum(now.getFullYear(),now.getMonth()+1,now.getDate()), elapsed=today-a;
+  const left=Math.max(0,90-elapsed), pct=Math.min(100,Math.max(0,elapsed/90*100));
+  const status=elapsed<0?'That date is in the future.':elapsed<90?`Day ${elapsed} of 90. Safe to withdraw from ${fmt(a+91)}.`:elapsed<91?`90 days complete today. Safe to withdraw from tomorrow, ${fmt(a+91)}.`:`Past the safe day (${fmt(a+91)}). You can withdraw.`;
+  return {a,elapsed,left,pct,status};
+}
+function updateRrspCounter(){
+  const timing=rrspTiming(store.get('hbc2.rrspStart','2026-10-20'));
+  const button=$('#header-rrsp');
+  const value=$('.rrsp-pill-value',button);
+  const label=!timing?'set date':timing.elapsed<0?'future date':`${timing.left}d`;
+  const description=!timing?'RRSP countdown: set a contribution date':timing.elapsed<0?'RRSP countdown: contribution date is in the future':`RRSP countdown: ${timing.left} ${timing.left===1?'day':'days'} left. ${timing.status}`;
+  if(value.textContent!==label){
+    value.textContent=label;
+    if(!RM.matches&&value.animate)value.animate([{opacity:.4,transform:'translateY(4px) scale(.9)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'});
+  }
+  button.title=description;button.setAttribute('aria-label',description+' Open tracker');
+  if(tab==='rrsp'&&timing&&$('#rrLeft')&&($('#rrLeft').dataset.to!==String(timing.left)||$('.rr-status').textContent!==timing.status)){
+    const number=$('#rrLeft');cancelAnimationFrame(number._raf);number._cur=timing.left;number.dataset.to=timing.left;number.textContent=timing.left;
+    $('.rr-num small').textContent=timing.left===1?'day left':'days left';
+    $('.rr-status').textContent=timing.status;
+    $('.rr-prog .bar i').style.width=timing.pct+'%';
+  }
+}
+let rrspTimer;
+function scheduleRrspCounter(){
+  clearTimeout(rrspTimer);updateRrspCounter();
+  const now=new Date(), midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  rrspTimer=setTimeout(scheduleRrspCounter,midnight-now+50);
+}
 function rrspHTML(){
   const start=store.get('hbc2.rrspStart','2026-10-20');
-  const ok=/^\d{4}-\d{2}-\d{2}$/.test(start);
+  const timing=rrspTiming(start);
   const field=v=>`<label for="rrspDate">RRSP contribution date</label><input id="rrspDate" type="date" class="property" value="${v}">`;
   let hero;
-  if(!ok){hero=`<div class="rr"><div class="rr-num"><span>?</span><small>days left</small></div><div class="rr-side">${field('')}<p class="rr-status muted">Pick the date your RRSP provider received the contribution.</p></div></div>`;}
+  if(!timing){hero=`<div class="rr"><div class="rr-num"><span>?</span><small>days left</small></div><div class="rr-side">${field('')}<p class="rr-status muted">Pick the date your RRSP provider received the contribution.</p></div></div>`;}
   else{
-    const [y,m,d]=start.split('-').map(Number), a=dnum(y,m,d), t=new Date(), today=dnum(t.getFullYear(),t.getMonth()+1,t.getDate());
-    const elapsed=today-a, left=Math.max(0,90-elapsed), pct=Math.min(100,Math.max(0,elapsed/90*100));
-    const status=elapsed<0?'That date is in the future.':elapsed<90?`Day ${elapsed} of 90. Safe to withdraw from ${fmt(a+91)}.`:elapsed<91?`90 days complete today. Safe to withdraw from tomorrow, ${fmt(a+91)}.`:`Past the safe day (${fmt(a+91)}). You can withdraw.`;
+    const {a,left,pct,status}=timing;
     hero=`<div class="rr"><div class="rr-num"><span id="rrLeft" data-to="${left}">${left}</span><small>${left===1?'day left':'days left'}</small></div><div class="rr-side">${field(start)}<p class="rr-status">${status}</p></div></div>
     <div class="rr-prog"><div class="bar"><i data-w="${pct}"></i></div><div class="rr-ticks"><span>Day 0</span><span>Day 45</span><span>Day 90</span></div></div>
     <div class="rr-dates"><div><b>${fmt(a+89)}</b><span>CRA 89-day mark</span></div><div><b>${fmt(a+90)}</b><span>90 days complete</span></div><div class="key"><b>${fmt(a+91)}</b><span>Safe to withdraw</span></div></div>`;
@@ -569,6 +600,7 @@ function render(){
   });
   animateView();
   progress();
+  updateRrspCounter();
 }
 let lastPct=0;
 function progress(){
@@ -680,6 +712,8 @@ function updateThemeButton(){
   button.innerHTML=light?'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>':'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>';
 }
 updateThemeButton();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRrspCounter();});
+addEventListener('storage',e=>{if(e.key==='hbc2.rrspStart'){if(tab==='rrsp')render();else updateRrspCounter();}});
 $('#theme').addEventListener('click',e=>{
   const apply=()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;store.set('hbc2.theme',n);updateThemeButton();};
   if(!document.startViewTransition||RM.matches){apply();return;}
@@ -690,3 +724,4 @@ $('#theme').addEventListener('click',e=>{
     {duration:650,easing:'cubic-bezier(.6,0,.2,1)',pseudoElement:'::view-transition-new(root)'}));
 });
 render();
+scheduleRrspCounter();
