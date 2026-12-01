@@ -142,7 +142,7 @@ ONLINE.forEach((o,i)=>o.k='o:'+i);
 DATA.forEach(s => s.items.forEach((it,i) => ITEMS.push({k:s.id+':'+i,t:it[0],sev:it[1],flag:it[2]||'',sec:s.title,sid:s.id})));
 
 const TABS = [{id:'top',label:'Top 10 questions'},{id:'sev',label:'By severity'},{id:'area',label:'By area'},{id:'flagged',label:'Flagged / Notes'}];
-const TOOL_TABS = [{id:'rrsp',label:'Down Payment & Tax Shelter Tracker'},{id:'budget',label:'Monthly Budget Calculator'},{id:'closing',label:'Closing Costs Estimator'}];
+const TOOL_TABS = [{id:'rrsp',label:'Down Payment & Tax Shelter Tracker'},{id:'budget',label:'Monthly Budget Calculator'},{id:'closing',label:'Closing Costs Estimator'},{id:'gta',label:'East GTA Affordability Model'}];
 const VIEWS = [...TABS,...TOOL_TABS,{id:'broker'},{id:'compare'}];
 const INTRO = {
  top:'The ten questions that matter most, from most to least serious. Settle the first four before anything cosmetic.',
@@ -154,6 +154,7 @@ const INTRO = {
  broker:'Questions to ask your mortgage broker. Tick each one when asked and write down the answer.',
  budget:'Your essential monthly baseline for a family of three, with no daycare or car loan.',
  closing:'Plan for the costs due when you buy. Estimates are in Canadian dollars.',
+ gta:'Explore how incomes, housing costs and mortgage rates affect affordability.',
  compare:'Keep your shortlist side by side and score what matters to you.'};
 
 const $ = (s,el=document)=>el.querySelector(s);
@@ -533,6 +534,8 @@ function render(){
     h=closingHTML();
   }else if(tab==='compare'){
     h=compareHTML();
+  }else if(tab==='gta'){
+    h=GTA.html();
   }else{
     h=DATA.map(s=>group(s.id,s.title,s.note,ITEMS.filter(i=>i.sid===s.id),false)).join('');
   }
@@ -554,6 +557,7 @@ function render(){
   if(tab==='rrsp')updateFhsa();
   if(tab==='closing')updateClosing();
   if(tab==='compare')updateScores();
+  if(tab==='gta')GTA.draw();
   $('#intro').textContent=INTRO[tab];
   document.querySelectorAll('[data-nav]').forEach(b=>{
     const active=b.dataset.nav===tab||(b.dataset.nav==='top'&&checklist);
@@ -621,6 +625,7 @@ $('#view').addEventListener('click',e=>{
 });
 $('#view').addEventListener('change',e=>{
   if(e.target.id==='rrspDate'){store.set('hbc2.rrspStart',e.target.value);render();return;}
+  if(e.target.dataset.gtaCity!==undefined){GTA.change(e);return;}
   if(e.target.dataset.closing){updateClosing();return;}
   if(e.target.dataset.property!==undefined){properties[Number(e.target.dataset.property)][e.target.dataset.field]=e.target.value;store.set('hbc2.properties',properties);updateScores();return;}
   const k=e.target.dataset.k;if(!k)return;
@@ -638,6 +643,7 @@ $('#view').addEventListener('change',e=>{
   else if(on&&before<100&&lastPct===100){FX.rain(260);toast('Every checklist item is checked');}
 });
 $('#view').addEventListener('input',e=>{
+  if(e.target.dataset.gtaGlobal){GTA.input(e);return;}
   if(e.target.dataset.fhsa){updateFhsa();return;}
   if(e.target.dataset.closing){updateClosing();return;}
   if(e.target.dataset.property!==undefined){properties[Number(e.target.dataset.property)][e.target.dataset.field]=e.target.value;store.set('hbc2.properties',properties);updateScores();return;}

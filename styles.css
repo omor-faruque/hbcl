@@ -292,6 +292,41 @@ details[open]>:not(summary){animation:unfold .45s var(--ease)}
 .compare-table th:first-child{width:170px}
 .compare-table input,.compare-table select{font-size:.88rem}
 .compare-table .score-total{font-weight:800}
+.model-assumptions{margin:28px 0}
+.model-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;padding-bottom:24px}
+.model-control{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:.88rem}
+.model-control output{font-weight:600;font-variant-numeric:tabular-nums}
+.model-control input{width:100%;accent-color:var(--accent)}
+.model-city{border:1px solid var(--line);border-radius:10px;padding:22px;margin:20px 0}
+.model-city-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.model-city-heading h2{margin:0;font-size:1.35rem}
+.model-city-heading strong{font-size:clamp(2rem,5vw,3rem);line-height:1;font-variant-numeric:tabular-nums}
+.model-city>p{font-size:.9rem}
+.model-price-bar{position:relative;height:10px;margin:20px 2px 6px;background:var(--line);border-radius:8px}
+.model-price-bar>i{display:block;height:100%;background:var(--accent);border-radius:8px}
+.model-price-bar>span{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--fg);transform:translateX(-50%)}
+.model-chart-label{color:var(--mid);font-size:.8rem!important}
+.model-cost-bar{display:flex;height:12px;overflow:hidden;border-radius:8px;margin:18px 0 8px}
+.model-cost-bar i{display:block}
+.model-cost-0{background:var(--accent)}
+.model-cost-1{background:var(--fg)}
+.model-cost-2{background:var(--mid)}
+.model-cost-3{background:var(--line)}
+.model-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--mid)}
+.model-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.model-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0}
+.model-stats div{border-top:1px solid var(--line);padding-top:8px}
+.model-stats b,.model-stats span{display:block}
+.model-stats span{font-size:.8rem;color:var(--mid)}
+.model-city details:last-child{border-bottom:0}
+.model-city summary{padding:16px 0}
+.model-city summary h3{margin:0;flex:1;font-size:1rem}
+.model-city details p{font-size:.9rem;color:var(--mid)}
+.model-city-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:12px}
+.model-table-wrap{overflow-x:auto}
+.model-table-wrap table{min-width:500px}
+.model-table-wrap caption{text-align:left;color:var(--mid);padding:10px 0}
+.model-error:not(:empty){color:var(--fg);font-weight:600}
 .print-summary{display:none}
 @media(max-width:1100px){
   .header-row{gap:10px;min-height:64px}
@@ -310,6 +345,8 @@ details[open]>:not(summary){animation:unfold .45s var(--ease)}
   .progress-pill{font-size:.68rem;padding:5px 7px}
   .icon-button{width:34px;height:36px}
   .form-grid{grid-template-columns:1fr}
+  .model-controls,.model-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .model-city-inputs{grid-template-columns:1fr}
 }
 @media(max-width:360px){
   .header-row{padding:0 10px;gap:3px}
