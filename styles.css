@@ -147,6 +147,25 @@ a.pill:hover{background:var(--fg);color:var(--bg)}
 .rr-question{border-left:3px solid var(--fg);padding:4px 0 4px 14px;margin:16px 0 0}
 .rr-question b{display:block;font-weight:600}
 .rr-question p{margin:4px 0 0;color:var(--mid);font-size:.95rem}
+.parcel-guide{max-width:76ch}
+.parcel-lead{font-size:1.15rem;color:var(--mid);margin:0 0 24px}
+.parcel-guide section>p,.parcel-steps,.parcel-key dd,.parcel-roles p{color:var(--mid)}
+.parcel-guide a:not(.pill){color:var(--fg)}
+.parcel-steps{padding-left:1.4em}
+.parcel-steps li{padding-left:.3em;margin:12px 0}
+.parcel-links{display:flex;gap:10px;flex-wrap:wrap}
+.parcel-key{margin:20px 0}
+.parcel-key div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:16px}
+.parcel-key div:last-child{border-bottom:1px solid var(--line)}
+.parcel-key dt{font-weight:600}
+.parcel-key dd{margin:0}
+.parcel-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.parcel-roles>div{border:1px solid var(--line);border-radius:10px;padding:18px}
+.parcel-roles h3{margin:0;font-size:1.1rem}
+.parcel-roles p{margin:8px 0 0}
+.parcel-guide .parcel-question{border-left:3px solid var(--accent);padding-left:16px;color:var(--fg)}
+.parcel-open{margin:0 0 10px 38px;padding:0;border:0;background:none;color:var(--fg);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media(max-width:640px){.parcel-key div,.parcel-roles{grid-template-columns:1fr}.parcel-key div{gap:4px}}
 .budget-heading{font-size:clamp(1.5rem,4vw,2rem);line-height:1.1;letter-spacing:-.04em;margin:18px 0 8px}
 .budget-subtitle{margin:0;font-size:.9rem}
 .budget-summary{border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0;font-size:.85rem}

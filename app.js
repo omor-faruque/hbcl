@@ -142,7 +142,7 @@ ONLINE.forEach((o,i)=>o.k='o:'+i);
 DATA.forEach(s => s.items.forEach((it,i) => ITEMS.push({k:s.id+':'+i,t:it[0],sev:it[1],flag:it[2]||'',sec:s.title,sid:s.id})));
 
 const TABS = [{id:'top',label:'Top 10 questions'},{id:'sev',label:'By severity'},{id:'area',label:'By area'},{id:'flagged',label:'Flagged / Notes'}];
-const TOOL_TABS = [{id:'rrsp',label:'Down Payment & Tax Shelter Tracker'},{id:'budget',label:'Monthly Budget Calculator'},{id:'closing',label:'Closing Costs Estimator'},{id:'gta',label:'East GTA Affordability Model'}];
+const TOOL_TABS = [{id:'rrsp',label:'Down Payment & Tax Shelter Tracker'},{id:'budget',label:'Monthly Budget Calculator'},{id:'closing',label:'Closing Costs Estimator'},{id:'gta',label:'East GTA Affordability Model'},{id:'parcel',label:'Parcel Register Guide'}];
 const VIEWS = [...TABS,...TOOL_TABS,{id:'broker'},{id:'compare'}];
 const INTRO = {
  top:'The ten questions that matter most, from most to least serious. Settle the first four before anything cosmetic.',
@@ -155,6 +155,7 @@ const INTRO = {
  budget:'Your essential monthly baseline for a family of three, with no daycare or car loan.',
  closing:'Plan for the costs due when you buy. Estimates are in Canadian dollars.',
  gta:'Explore how incomes, housing costs and mortgage rates affect affordability.',
+ parcel:'An Ontario buyer\u2019s guide to checking the land registry.',
  compare:'Keep your shortlist side by side and score what matters to you.'};
 
 const $ = (s,el=document)=>el.querySelector(s);
@@ -539,11 +540,79 @@ function brokerGroup(g,gi){
   <ul class="ask">${g.items.map((it,i)=>{const k='b:'+gi+':'+i;return `<li><label><input type="checkbox" data-k="${k}" ${checked[k]?'checked':''}><span class="box"></span><span class="txt"><span class="q">${esc(it[0])}</span><span class="d">${esc(it[1])}</span></span></label>
   <input class="ans" data-n="${k}" value="${esc(notes[k]||'')}" placeholder="What they said" aria-label="Answer"></li>`}).join('')}</ul></details>`;
 }
+function parcelHTML(){
+  return `<section class="parcel-guide" aria-labelledby="parcel-title">
+    <h1 id="parcel-title" class="workspace-heading">The parcel register, explained</h1>
+    <p class="parcel-lead">A closer look at the property behind the listing.</p>
+    <p class="note-box">For Ontario properties. The parcel register is a useful starting point, not a guarantee of clear title or a substitute for your lawyer's title search and advice.</p>
+
+    <section aria-labelledby="parcel-why">
+      <h2 id="parcel-why" class="h2">Why check it?</h2>
+      <p>The register connects a property identification number (PIN) with its legal description, registered owner and recorded instruments. It can reveal mortgages, easements, restrictions or other entries worth asking about before you commit.</p>
+      <p>It is a snapshot of registered information, not a complete picture: unregistered interests, physical boundaries, encroachments, zoning and building condition may require other checks. A listing address or map alone does not establish a boundary.</p>
+    </section>
+
+    <section aria-labelledby="parcel-how">
+      <h2 id="parcel-how" class="h2">How to get it</h2>
+      <ol class="parcel-steps">
+        <li>Ask your realtor for the PIN and legal description, and whether the purchase includes more than one PIN. Confirm the right parcel with your lawyer; an address search can return multiple results.</li>
+        <li>Open <a href="https://www.onland.ca/ui/" target="_blank" rel="noopener noreferrer">OnLand</a>, select the land registry office for the property, then choose <b>Property</b>. Search by PIN or address, enter the requested-by name and select <b>Search</b>.</li>
+        <li>Check the result and select <b>Buy Parcel Register</b>. Choose <b>All</b> for registered document dates rather than a narrow date range; ask your lawyer whether to include deleted documents for the history you need. Add it to the cart and check the current price before paying. Guest checkout is available.</li>
+        <li>Save the register and send it to your lawyer and realtor. Ask your lawyer which referenced instruments or plans need to be ordered separately, what they mean, and whether a further search is needed before your offer or condition deadline.</li>
+      </ol>
+      <p>Fees apply and records can change. Ask your lawyer to conduct an up-to-date search as part of the transaction, including appropriate follow-up before closing.</p>
+      <div class="parcel-links">
+        <a class="pill" href="https://help.onland.ca/en/property-search/" target="_blank" rel="noopener noreferrer">OnLand: property search</a>
+        <a class="pill" href="https://help.onland.ca/en/parcel-register-options/" target="_blank" rel="noopener noreferrer">OnLand: register options</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="parcel-read">
+      <h2 id="parcel-read" class="h2">How to read the register</h2>
+      <p>Start at the top, then review the entries and their references together. A line is a pointer to a document; its full wording can matter more than its label.</p>
+      <dl class="parcel-key">
+        <div><dt>PIN &amp; legal description</dt><dd>Identify the parcel and compare the description with the agreement. Ask about separate PINs, shared areas or rights of way. A plan or survey may be needed to understand boundaries.</dd></div>
+        <div><dt>Registered owner</dt><dd>Compare the name with the seller and ask your lawyer to resolve any mismatch. Names alone do not prove who can sign or sell.</dd></div>
+        <div><dt>Instruments, numbers &amp; dates</dt><dd>Each entry points to a registered document, such as a transfer, charge or easement. Note its registration number and date so your lawyer can obtain and review the underlying document.</dd></div>
+        <div><dt>Charges &amp; discharges</dt><dd>A charge may be a mortgage or other registered security; a discharge records a release. Do not assume a charge is a problem or that an older entry is still enforceable. Ask your lawyer what remains and what must be discharged on closing.</dd></div>
+        <div><dt>Easements, rights of way &amp; restrictions</dt><dd>These may allow others to use land or limit its use. Ask where they apply, whether they benefit or burden the property, and how they affect your plans.</dd></div>
+        <div><dt>Deleted entries &amp; history</dt><dd>Deleted does not simply mean unimportant. If included, historical entries can help explain later changes; ask your lawyer to interpret their status and related documents.</dd></div>
+      </dl>
+      <a class="pill" href="https://help.onland.ca/wp-content/uploads/English-Parcel-Register.pdf" target="_blank" rel="noopener noreferrer">View OnLand's sample register</a>
+    </section>
+
+    <section aria-labelledby="parcel-seller">
+      <h2 id="parcel-seller" class="h2">Can the seller sell the house?</h2>
+      <p>The register helps identify who holds registered title, but it cannot by itself prove the seller's identity or legal authority to sell. Ask your lawyer to verify both before you commit or waive conditions.</p>
+      <ol class="parcel-steps">
+        <li><b>Check the right property.</b> Match the PIN and legal description to the agreement and ask whether all land being sold has been included. Check each relevant PIN.</li>
+        <li><b>Find the registered owner or owners.</b> Compare every owner's name on the current register with the seller names in the agreement. A match is a starting point, not proof of identity. Ask your realtor to raise any mismatch and your lawyer to verify identity and explain it.</li>
+        <li><b>Check who must sign.</b> If there are multiple owners, ask your lawyer who must sign to transfer the interests you are buying. Also ask whether a spouse's consent or signature is required, even if the spouse is not on title.</li>
+        <li><b>Check anyone signing for an owner.</b> If a representative, corporation or estate is selling, ask your lawyer to review the applicable authority and supporting documents. For example, an attorney for property may need a valid power of attorney; a corporate seller needs authorized signers; an estate sale may require proof of the estate trustee's authority and probate. Do not assume a relative or a listing agent can sign for an owner.</li>
+        <li><b>Review entries and follow up.</b> Ask your lawyer to review relevant transfers, restrictions, court orders or other instruments, and to confirm how mortgages or other charges will be dealt with at closing. A charge alone does not mean the owner cannot sell. The lawyer should update the search and resolve outstanding issues before closing.</li>
+      </ol>
+      <p class="parcel-question"><b>Ask your lawyer:</b> &ldquo;Have you confirmed the current owners, the identity and authority of everyone signing, any required consents, and whether they can transfer the full property to me? What remains unresolved before my deadlines?&rdquo;</p>
+      <div class="parcel-links">
+        <a class="pill" href="https://www.ontario.ca/page/make-power-attorney" target="_blank" rel="noopener noreferrer">Ontario: powers of attorney</a>
+        <a class="pill" href="https://www.ontario.ca/page/apply-probate-estate" target="_blank" rel="noopener noreferrer">Ontario: probate and estates</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="parcel-team">
+      <h2 id="parcel-team" class="h2">Your realtor and lawyer</h2>
+      <div class="parcel-roles">
+        <div><h3>Ask your realtor</h3><p>Help identify the PIN and legal description, request available documents from the seller, share known material facts and communicate questions or concerns. Ask what they have verified and what still needs investigation. Their specific obligations depend on your representation agreement and Ontario law.</p></div>
+        <div><h3>Ask your lawyer</h3><p>Confirm the parcels being purchased, conduct and interpret the title search, review relevant instruments and plans, explain risks and remedies, and advise on title insurance and closing requirements. Engage them early; do not rely on your realtor for legal interpretation.</p></div>
+      </div>
+      <p class="parcel-question"><b>Ask both:</b> &ldquo;Does the register match everything I am buying? Which entries need investigation, who will follow up, and can it be resolved before I waive conditions or close?&rdquo;</p>
+    </section>
+  </section>`;
+}
 function render(){
   let h='';
   if(tab==='top'){
     h='<ol class="rank">'+TOP10.map((q,i)=>`<li><label><input type="checkbox" data-k="q:${i}" ${checked['q:'+i]?'checked':''}><span class="box"></span>
-      <span class="n">${i+1}</span><span class="txt"><h3>${esc(q.t)}</h3><p>${esc(q.w)}</p><span class="cost">${esc(q.c)}</span></span></label>${itemTools('q:'+i)}</li>`).join('')+'</ol>';
+      <span class="n">${i+1}</span><span class="txt"><h3>${esc(q.t)}</h3><p>${esc(q.w)}</p><span class="cost">${esc(q.c)}</span></span></label>${i===9?'<button type="button" class="parcel-open" data-open-parcel>Explore the parcel register guide &rarr;</button>':''}${itemTools('q:'+i)}</li>`).join('')+'</ol>';
   }else if(tab==='sev'){
     h=[1,2,3,4].map(s=>group('s'+s,SEV[s],SEV_NOTE[s],ITEMS.filter(i=>i.sev===s),true)).join('');
   }else if(tab==='flagged'){
@@ -567,6 +636,8 @@ function render(){
     h=compareHTML();
   }else if(tab==='gta'){
     h=GTA.html();
+  }else if(tab==='parcel'){
+    h=parcelHTML();
   }else{
     h=DATA.map(s=>group(s.id,s.title,s.note,ITEMS.filter(i=>i.sid===s.id),false)).join('');
   }
@@ -638,6 +709,7 @@ function printSummary(){
   window.print();
 }
 $('#view').addEventListener('click',e=>{
+  if(e.target.closest('[data-open-parcel]')){tab='parcel';store.set('hbc2.tab',tab);render();window.scrollTo(0,0);return;}
   const flag=e.target.closest('[data-flag]');
   if(flag){const k=flag.dataset.flag;flags[k]=!flags[k];store.set('hbc2.flags',flags);flag.setAttribute('aria-pressed',String(flags[k]));flag.textContent=flags[k]?'Flagged':'Flag';return;}
   if(e.target.closest('[data-add-property]')){if(properties.length<3){properties.push({});store.set('hbc2.properties',properties);render();}return;}
