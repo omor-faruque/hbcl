@@ -156,7 +156,7 @@ const INTRO = {
  closing:'Plan for the costs due when you buy. Estimates are in Canadian dollars.',
  gta:'Explore how incomes, housing costs and mortgage rates affect affordability.',
  parcel:'An Ontario buyer\u2019s guide to checking the land registry.',
- compare:'Keep your shortlist side by side and score what matters to you.'};
+ compare:'Compare costs across your shortlist and keep personal ratings alongside them.'};
 
 const $ = (s,el=document)=>el.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -423,23 +423,46 @@ function updateClosing(){
   const rows=[['Ontario land transfer tax',ontario],['Ontario rebate',-rebateOntario],['Toronto land transfer tax',toronto],['Toronto rebate',-rebateToronto],['Legal, inspection and title insurance',fees],['Estimated total',ontario+toronto-rebateOntario-rebateToronto+fees]];
   result.innerHTML=rows.map(([label,amount])=>`<div class="result-row"><span>${label}</span><span>${amount<0?'\u2212':''}${money(Math.abs(amount))}</span></div>`).join('');
 }
-const COMPARE_FIELDS=[['address','Address','text'],['price','Asking price (CAD)','number'],['tax','Property tax / year (CAD)','number'],['condo','Condo fees / month (CAD)','number']];
+const COMPARE_FIELDS=[['address','Address','text'],['type','Home type (optional)','text'],['price','Asking price (CAD)','number'],['tax','Property tax / year (CAD)','number'],['condo','Condo fees / month (CAD, optional)','number']];
 const SCORE_FIELDS=[['structure','Roof / foundation'],['neighborhood','Neighborhood'],['commute','Commute'],['renovation','Renovation needs']];
 let properties=store.get('hbc2.properties',[{},{}]);
-if(!Array.isArray(properties)||properties.length<2||properties.length>3)properties=[{},{}];
+if(!Array.isArray(properties)||properties.length<2||properties.some(p=>!p||typeof p!=='object'||Array.isArray(p)))properties=[{},{}];
+let compareYears=store.get('hbc2.compareYears',0);
+if(!Number.isInteger(compareYears)||compareYears<0||compareYears>50)compareYears=0;
+const compareMoney=n=>n.toLocaleString('en-CA',{style:'currency',currency:'CAD',minimumFractionDigits:0,maximumFractionDigits:2});
 function compareHTML(){
-  return `<section><h1 class="workspace-heading">Compare homes</h1><p class="muted">Rate each home from 1 (poor) to 5 (excellent). Leave a score blank if you are unsure. Your shortlist stays on this device.</p>
-    <button class="ghost" data-add-property ${properties.length>=3?'disabled':''}>+ Add property</button>
-    <div class="compare-wrap"><table class="compare-table"><thead><tr><th scope="col">Property</th>${properties.map((_,i)=>`<th scope="col">Home ${i+1} ${properties.length>2?`<button class="flag-button" data-remove-property="${i}" aria-label="Remove home ${i+1}">Remove</button>`:''}</th>`).join('')}</tr></thead><tbody>
-    ${COMPARE_FIELDS.map(([key,label,type])=>`<tr><th scope="row">${label}</th>${properties.map((p,i)=>`<td><input type="${type}" ${type==='number'?'min="0" step="0.01"':''} data-property="${i}" data-field="${key}" value="${esc(String(p[key]??''))}" aria-label="${label}, home ${i+1}"></td>`).join('')}</tr>`).join('')}
+  return `<section><h1 class="workspace-heading">Compare homes</h1><p class="muted">Add at least two homes of any type. Your shortlist stays on this device.</p>
+    <div class="compare-settings"><label class="field" for="compare-years">Years of ownership costs to include
+      <input id="compare-years" type="number" min="0" max="50" step="1" value="${compareYears}"></label>
+      <p class="muted">Ranking = asking price + years &times; (annual property tax + 12 &times; monthly condo fees). Blank condo fees count as $0. At 0 years, ranking is by asking price only.</p></div>
+    <p class="muted">This is a cost comparison, not a measure of overall value. It excludes mortgage interest, closing costs, maintenance, utilities, insurance and changes over time. Location is not automatically rated; use the optional personal ratings below.</p>
+    <button class="ghost" data-add-property>+ Add property</button>
+    <div class="compare-wrap"><table class="compare-table" style="min-width:${170+properties.length*220}px"><thead><tr><th scope="col">Property</th>${properties.map((_,i)=>`<th scope="col">Home ${i+1} ${properties.length>2?`<button class="flag-button" data-remove-property="${i}" aria-label="Remove home ${i+1}">Remove</button>`:''}</th>`).join('')}</tr></thead><tbody>
+    ${COMPARE_FIELDS.map(([key,label,type])=>`<tr><th scope="row">${label}</th>${properties.map((p,i)=>`<td><input type="${type}" ${type==='number'?`min="${key==='price'?'0.01':'0'}" max="1000000000" step="0.01"`:''} data-property="${i}" data-field="${key}" value="${esc(String(p[key]??''))}" aria-label="${label}, home ${i+1}"></td>`).join('')}</tr>`).join('')}
     ${SCORE_FIELDS.map(([key,label])=>`<tr><th scope="row">${label}</th>${properties.map((p,i)=>`<td><select data-property="${i}" data-field="${key}" aria-label="${label}, home ${i+1}"><option value="">Not scored</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${String(p[key])===String(n)?'selected':''}>${n} / 5</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}
-    <tr class="score-total"><th scope="row">Score</th>${properties.map((_,i)=>`<td id="score-${i}"></td>`).join('')}</tr></tbody></table></div></section>`;
+    <tr class="score-total"><th scope="row">Personal score</th>${properties.map((_,i)=>`<td id="score-${i}"></td>`).join('')}</tr></tbody></table></div>
+    <p class="muted">Personal ratings: 1 = poor, 5 = excellent. They do not affect the cost ranking and may be left blank.</p>
+    <section class="compare-results" aria-labelledby="compare-results-title"><h2 id="compare-results-title">Cost ranking</h2><div id="compare-results" aria-live="polite"></div></section></section>`;
 }
 function updateScores(){
   properties.forEach((p,i)=>{
     const scores=SCORE_FIELDS.map(([key])=>Number(p[key])).filter(n=>n>=1&&n<=5);
     $('#score-'+i).textContent=scores.length?`${scores.reduce((a,b)=>a+b,0)} / ${scores.length*5} (${scores.length} of ${SCORE_FIELDS.length} scored)`:'Not scored';
   });
+  const input=$('#compare-years'), results=$('#compare-results');
+  if(input.value===''||!input.validity.valid){
+    results.textContent='Enter a whole number of years from 0 to 50.';return;
+  }
+  const candidates=properties.map((p,i)=>{
+    const invalid=[...document.querySelectorAll(`[data-property="${i}"][type="number"]`)].some(field=>!field.validity.valid);
+    return invalid?{...p,price:''}:p;
+  });
+  const ranked=CompareModel.rank(candidates,Number(input.value));
+  if(ranked.length<2){
+    results.textContent='Enter an address, asking price above $0 and annual property tax for at least two homes. Amounts must be between $0 and $1 billion.';return;
+  }
+  const excluded=properties.length-ranked.length;
+  results.innerHTML=`<ol class="compare-ranking">${ranked.map(item=>`<li><span class="compare-rank">#${item.rank}</span><div><strong>${esc(properties[item.index].address.trim())}</strong><span>Home ${item.index+1} &middot; ${compareMoney(item.annual)} / year in tax and condo fees</span></div><b>${compareMoney(item.total)}</b></li>`).join('')}</ol>${excluded?`<p class="muted">${excluded} ${excluded===1?'home is':'homes are'} not ranked: enter a valid address, price, tax and any condo fees (up to $1 billion).</p>`:''}`;
 }
 const dnum=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
 const fmt=n=>new Date(n*864e5).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
@@ -712,7 +735,7 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-open-parcel]')){tab='parcel';store.set('hbc2.tab',tab);render();window.scrollTo(0,0);return;}
   const flag=e.target.closest('[data-flag]');
   if(flag){const k=flag.dataset.flag;flags[k]=!flags[k];store.set('hbc2.flags',flags);flag.setAttribute('aria-pressed',String(flags[k]));flag.textContent=flags[k]?'Flagged':'Flag';return;}
-  if(e.target.closest('[data-add-property]')){if(properties.length<3){properties.push({});store.set('hbc2.properties',properties);render();}return;}
+  if(e.target.closest('[data-add-property]')){properties.push({});store.set('hbc2.properties',properties);render();return;}
   const remove=e.target.closest('[data-remove-property]');
   if(remove&&properties.length>2){properties.splice(Number(remove.dataset.removeProperty),1);store.set('hbc2.properties',properties);render();return;}
   const preset=e.target.closest('[data-budget-preset]');
@@ -750,6 +773,7 @@ $('#view').addEventListener('input',e=>{
   if(e.target.dataset.gtaGlobal){GTA.input(e);return;}
   if(e.target.dataset.fhsa){updateFhsa();return;}
   if(e.target.dataset.closing){updateClosing();return;}
+  if(e.target.id==='compare-years'){if(e.target.value!==''&&e.target.validity.valid){compareYears=Number(e.target.value);store.set('hbc2.compareYears',compareYears);}updateScores();return;}
   if(e.target.dataset.property!==undefined){properties[Number(e.target.dataset.property)][e.target.dataset.field]=e.target.value;store.set('hbc2.properties',properties);updateScores();return;}
   if(e.target.id==='annual-tax')e.target.setCustomValidity('');
   if(e.target.dataset.budget){
