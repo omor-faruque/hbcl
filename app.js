@@ -143,7 +143,7 @@ DATA.forEach(s => s.items.forEach((it,i) => ITEMS.push({k:s.id+':'+i,t:it[0],sev
 
 const TABS = [{id:'top',label:'Top 10 questions'},{id:'sev',label:'By severity'},{id:'area',label:'By area'},{id:'flagged',label:'Flagged / Notes'}];
 const TOOL_TABS = [{id:'rrsp',label:'Down Payment & Tax Shelter Tracker'},{id:'budget',label:'Monthly Budget Calculator'},{id:'closing',label:'Closing Costs Estimator'},{id:'gta',label:'East GTA Affordability Model'},{id:'parcel',label:'Parcel Register Guide'}];
-const VIEWS = [...TABS,...TOOL_TABS,{id:'broker'},{id:'compare'}];
+const VIEWS = [...TABS,...TOOL_TABS,{id:'broker'},{id:'affordability'}];
 const INTRO = {
  top:'The ten questions that matter most, from most to least serious. Settle the first four before anything cosmetic.',
  sev:'Every checklist item, grouped from deal-breakers down to minor.',
@@ -156,7 +156,7 @@ const INTRO = {
  closing:'Plan for the costs due when you buy. Estimates are in Canadian dollars.',
  gta:'Explore how incomes, housing costs and mortgage rates affect affordability.',
  parcel:'An Ontario buyer\u2019s guide to checking the land registry.',
- compare:'Compare costs across your shortlist and keep personal ratings alongside them.'};
+ affordability:'Estimate purchase prices at different housing budgets with an adjustable down payment.'};
 
 const $ = (s,el=document)=>el.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -221,6 +221,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{to
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let checked=store.get('hbc2.checked',{});
 let tab=store.get('hbc2.tab','top');
+if(tab==='compare')tab='affordability';
 if(!VIEWS.some(t=>t.id===tab))tab='top';
 let open=new Set(store.get('hbc2.open',['s1','research','b0']));
 let notes=store.get('hbc2.notes',{});
@@ -245,13 +246,18 @@ function mortgagePayment(amount,rate){
   return monthly===0?amount/300:amount*monthly/-Math.expm1(-300*Math.log1p(monthly));
 }
 const BUDGET_CONTROLS = [
-  {key:'downPayment',id:'down-payment',label:'Down payment',max:1500000,step:1,value:300000,presets:[300000,350000,400000]},
+  {key:'downPayment',id:'down-payment',label:'Down payment',min:100000,max:400000,step:10000,value:300000,presets:[300000,350000,400000]},
   {key:'rate',id:'mortgage-rate',label:'Interest rate (%)',max:15,step:0.01,value:4},
   {key:'tax',id:'property-tax',label:'Property taxes (monthly)',max:3000,step:1,value:490}
 ];
+function normalizeDownPayment(value){
+  const control=BUDGET_CONTROLS.find(({key})=>key==='downPayment');
+  const amount=Number.isFinite(value)?value:control.value;
+  return Math.min(control.max,Math.max(control.min,control.min+Math.round((amount-control.min)/control.step)*control.step));
+}
 function budgetHTML(){
   const saved=store.get('hbc2.budget',{});
-  const savedDownPayment=Number.isFinite(saved?.downPayment)&&saved.downPayment>=0&&saved.downPayment<=1500000?saved.downPayment:300000;
+  const savedDownPayment=normalizeDownPayment(saved?.downPayment);
   const initialHousePrice=Number.isFinite(saved?.housePrice)&&saved.housePrice>=savedDownPayment&&saved.housePrice<=3000000
     ?saved.housePrice
     :Number.isFinite(saved?.amount)&&saved.amount>=0&&saved.amount<=1500000
@@ -277,12 +283,12 @@ function budgetHTML(){
       </div>
       <div class="budget-calculated"><span>Mortgage amount</span><output id="mortgage-amount" aria-live="polite"></output></div>
       ${BUDGET_CONTROLS.map(control=>{
-        const {key,id,label,max,step}=control;
-        const value=Number.isFinite(saved?.[key])&&saved[key]>=0&&saved[key]<=max?saved[key]:control.value;
+        const {key,id,label,min=0,max,step}=control;
+        const value=key==='downPayment'?savedDownPayment:Number.isFinite(saved?.[key])&&saved[key]>=min&&saved[key]<=max?saved[key]:control.value;
         const format=n=>key==='rate'?n.toFixed(2)+'%':money(n);
         return `<div><label for="${id}">${label} <output id="${id}-value" for="${id}"></output></label>
-          <input id="${id}" type="range" min="0" max="${max}" step="${step}" value="${value}" data-budget="${key}" aria-label="${label} slider" aria-describedby="mortgage-assumptions">
-          <div class="budget-range"><span>${format(0)}</span><span>${format(max)}</span></div>
+          <input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-budget="${key}" aria-label="${label} slider" aria-describedby="mortgage-assumptions">
+          <div class="budget-range"><span>${format(min)}</span><span>${format(max)}</span></div>
           ${control.presets?`<div class="budget-presets" role="group" aria-label="${label} presets">${control.presets.map(amount=>`<button type="button" class="rr-toggle" data-budget-preset="${amount}" data-budget-target="${id}" aria-pressed="${value===amount}">${amount/1000}k</button>`).join('')}</div>`:''}
           </div>
           ${key==='tax'?`<form id="annual-tax-form" class="annual-tax">
@@ -423,46 +429,97 @@ function updateClosing(){
   const rows=[['Ontario land transfer tax',ontario],['Ontario rebate',-rebateOntario],['Toronto land transfer tax',toronto],['Toronto rebate',-rebateToronto],['Legal, inspection and title insurance',fees],['Estimated total',ontario+toronto-rebateOntario-rebateToronto+fees]];
   result.innerHTML=rows.map(([label,amount])=>`<div class="result-row"><span>${label}</span><span>${amount<0?'\u2212':''}${money(Math.abs(amount))}</span></div>`).join('');
 }
-const COMPARE_FIELDS=[['address','Address','text'],['type','Home type (optional)','text'],['price','Asking price (CAD)','number'],['tax','Property tax / year (CAD)','number'],['condo','Condo fees / month (CAD, optional)','number']];
-const SCORE_FIELDS=[['structure','Roof / foundation'],['neighborhood','Neighborhood'],['commute','Commute'],['renovation','Renovation needs']];
-let properties=store.get('hbc2.properties',[{},{}]);
-if(!Array.isArray(properties)||properties.length<2||properties.some(p=>!p||typeof p!=='object'||Array.isArray(p)))properties=[{},{}];
-let compareYears=store.get('hbc2.compareYears',0);
-if(!Number.isInteger(compareYears)||compareYears<0||compareYears>50)compareYears=0;
-const compareMoney=n=>n.toLocaleString('en-CA',{style:'currency',currency:'CAD',minimumFractionDigits:0,maximumFractionDigits:2});
-function compareHTML(){
-  return `<section><h1 class="workspace-heading">Compare homes</h1><p class="muted">Add at least two homes of any type. Your shortlist stays on this device.</p>
-    <div class="compare-settings"><label class="field" for="compare-years">Years of ownership costs to include
-      <input id="compare-years" type="number" min="0" max="50" step="1" value="${compareYears}"></label>
-      <p class="muted">Ranking = asking price + years &times; (annual property tax + 12 &times; monthly condo fees). Blank condo fees count as $0. At 0 years, ranking is by asking price only.</p></div>
-    <p class="muted">This is a cost comparison, not a measure of overall value. It excludes mortgage interest, closing costs, maintenance, utilities, insurance and changes over time. Location is not automatically rated; use the optional personal ratings below.</p>
-    <button class="ghost" data-add-property>+ Add property</button>
-    <div class="compare-wrap"><table class="compare-table" style="min-width:${170+properties.length*220}px"><thead><tr><th scope="col">Property</th>${properties.map((_,i)=>`<th scope="col">Home ${i+1} ${properties.length>2?`<button class="flag-button" data-remove-property="${i}" aria-label="Remove home ${i+1}">Remove</button>`:''}</th>`).join('')}</tr></thead><tbody>
-    ${COMPARE_FIELDS.map(([key,label,type])=>`<tr><th scope="row">${label}</th>${properties.map((p,i)=>`<td><input type="${type}" ${type==='number'?`min="${key==='price'?'0.01':'0'}" max="1000000000" step="0.01"`:''} data-property="${i}" data-field="${key}" value="${esc(String(p[key]??''))}" aria-label="${label}, home ${i+1}"></td>`).join('')}</tr>`).join('')}
-    ${SCORE_FIELDS.map(([key,label])=>`<tr><th scope="row">${label}</th>${properties.map((p,i)=>`<td><select data-property="${i}" data-field="${key}" aria-label="${label}, home ${i+1}"><option value="">Not scored</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${String(p[key])===String(n)?'selected':''}>${n} / 5</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}
-    <tr class="score-total"><th scope="row">Personal score</th>${properties.map((_,i)=>`<td id="score-${i}"></td>`).join('')}</tr></tbody></table></div>
-    <p class="muted">Personal ratings: 1 = poor, 5 = excellent. They do not affect the cost ranking and may be left blank.</p>
-    <section class="compare-results" aria-labelledby="compare-results-title"><h2 id="compare-results-title">Cost ranking</h2><div id="compare-results" aria-live="polite"></div></section></section>`;
+const AFFORDABILITY_SCENARIOS=[
+  {id:'strict',budget:2145,basePrice:507000,baseClosing:17000},
+  {id:'average',budget:2725,basePrice:590000,baseClosing:20000},
+  {id:'generous',budget:3225,basePrice:662000,baseClosing:23000}
+];
+const AFFORDABILITY_RATE=4.5;
+const AFFORDABILITY_PROPERTY_TAX_RATE=.72;
+const AFFORDABILITY_MAINTENANCE_RATE=1;
+const AFFORDABILITY_FIXED_MONTHLY=273;
+const AFFORDABILITY_TAKE_HOME=7167;
+const AFFORDABILITY_STRESS_MORTGAGE=443000;
+function affordabilityScenarios(downPayment){
+  const overheadRate=(AFFORDABILITY_PROPERTY_TAX_RATE+AFFORDABILITY_MAINTENANCE_RATE)/1200;
+  const paymentFactor=mortgagePayment(1,AFFORDABILITY_RATE);
+  return AFFORDABILITY_SCENARIOS.map(scenario=>{
+    const price=(scenario.budget+paymentFactor*downPayment-AFFORDABILITY_FIXED_MONTHLY)/(paymentFactor+overheadRate);
+    const mortgage=price-downPayment;
+    const monthly=mortgagePayment(mortgage,AFFORDABILITY_RATE)+price*overheadRate+AFFORDABILITY_FIXED_MONTHLY;
+    const closing=scenario.baseClosing*price/scenario.basePrice;
+    return {...scenario,price,mortgage,monthly,closing};
+  });
 }
-function updateScores(){
-  properties.forEach((p,i)=>{
-    const scores=SCORE_FIELDS.map(([key])=>Number(p[key])).filter(n=>n>=1&&n<=5);
-    $('#score-'+i).textContent=scores.length?`${scores.reduce((a,b)=>a+b,0)} / ${scores.length*5} (${scores.length} of ${SCORE_FIELDS.length} scored)`:'Not scored';
+const affordabilityK=n=>`~$${Math.round(n/1000).toLocaleString('en-CA')}K`;
+function updateAffordability(){
+  const slider=$('#affordability-down-payment');
+  if(!slider)return;
+  const downPayment=Number(slider.value), scenarios=affordabilityScenarios(downPayment);
+  const moneyK=n=>`$${Math.round(n/1000).toLocaleString('en-CA')}K`;
+  const closingRange=[scenarios[0].closing,scenarios[2].closing].map(n=>Math.round(n/1000));
+  $('#affordability-down-payment-value').textContent=moneyK(downPayment);
+  slider.setAttribute('aria-valuetext',moneyK(downPayment));
+  $('#affordability-lead').innerHTML=`With a ${moneyK(downPayment)} down payment and closing costs paid separately, an estimated Toronto-area home falls around <strong>$${Math.round(scenarios[0].price/5000)*5}K–$${Math.round(scenarios[2].price/5000)*5}K</strong>, depending on your housing budget.`;
+  scenarios.forEach(scenario=>{
+    const id=scenario.id;
+    $(`[data-affordability="${id}-price"]`).textContent=affordabilityK(scenario.price);
+    $(`[data-affordability="${id}-down"]`).textContent=`${moneyK(downPayment)} (${Math.round(downPayment/scenario.price*100)}%)`;
+    $(`[data-affordability="${id}-mortgage"]`).textContent=affordabilityK(scenario.mortgage);
+    $(`[data-affordability="${id}-closing"]`).textContent=affordabilityK(scenario.closing);
+    $(`[data-affordability="${id}-monthly"]`).textContent=money(scenario.monthly);
   });
-  const input=$('#compare-years'), results=$('#compare-results');
-  if(input.value===''||!input.validity.valid){
-    results.textContent='Enter a whole number of years from 0 to 50.';return;
-  }
-  const candidates=properties.map((p,i)=>{
-    const invalid=[...document.querySelectorAll(`[data-property="${i}"][type="number"]`)].some(field=>!field.validity.valid);
-    return invalid?{...p,price:''}:p;
-  });
-  const ranked=CompareModel.rank(candidates,Number(input.value));
-  if(ranked.length<2){
-    results.textContent='Enter an address, asking price above $0 and annual property tax for at least two homes. Amounts must be between $0 and $1 billion.';return;
-  }
-  const excluded=properties.length-ranked.length;
-  results.innerHTML=`<ol class="compare-ranking">${ranked.map(item=>`<li><span class="compare-rank">#${item.rank}</span><div><strong>${esc(properties[item.index].address.trim())}</strong><span>Home ${item.index+1} &middot; ${compareMoney(item.annual)} / year in tax and condo fees</span></div><b>${compareMoney(item.total)}</b></li>`).join('')}</ol>${excluded?`<p class="muted">${excluded} ${excluded===1?'home is':'homes are'} not ranked: enter a valid address, price, tax and any condo fees (up to $1 billion).</p>`:''}`;
+  const bankPrice=downPayment+AFFORDABILITY_STRESS_MORTGAGE;
+  const bankMonthly=mortgagePayment(AFFORDABILITY_STRESS_MORTGAGE,AFFORDABILITY_RATE)+bankPrice*(AFFORDABILITY_PROPERTY_TAX_RATE+AFFORDABILITY_MAINTENANCE_RATE)/1200+AFFORDABILITY_FIXED_MONTHLY;
+  $('#affordability-bank-price').textContent=moneyK(bankPrice);
+  $('#affordability-bank-monthly').textContent=`${money(bankMonthly)} a month`;
+  $('#affordability-bank-share').textContent=`${Math.round(bankMonthly/AFFORDABILITY_TAKE_HOME*100)}% of estimated take-home pay`;
+  const eightHundredMortgage=800000-downPayment;
+  $('#affordability-800k').textContent=eightHundredMortgage<=AFFORDABILITY_STRESS_MORTGAGE
+    ?`At $800K, the mortgage would be about ${moneyK(eightHundredMortgage)}, within this estimated mortgage ceiling. Approval still depends on lender rules and your full application.`
+    :`$800K remains above this estimate: it needs a ${moneyK(eightHundredMortgage)} mortgage, more than the ~$443K stress-test ceiling.`;
+  $('#affordability-closing-range').textContent=`~$${closingRange[0]}K–$${closingRange[1]}K`;
+}
+function affordabilityHTML(){
+  const downPayment=normalizeDownPayment(store.get('hbc2.budget',{})?.downPayment);
+  return `<section class="affordability">
+    <h1 class="workspace-heading">What your down payment can buy</h1>
+    <p id="affordability-lead" class="affordability-lead"></p>
+    <div class="affordability-down-control">
+      <label for="affordability-down-payment">Down payment <output id="affordability-down-payment-value">${money(downPayment)}</output></label>
+      <input id="affordability-down-payment" type="range" min="100000" max="400000" step="10000" value="${downPayment}" aria-describedby="affordability-down-range">
+      <div id="affordability-down-range" class="budget-range"><span>$100K</span><span>$400K</span></div>
+    </div>
+    <div class="affordability-table-wrap" role="region" aria-label="Estimated affordability scenarios" tabindex="0">
+      <table class="affordability-table">
+        <caption>Estimated purchase scenarios</caption>
+        <thead><tr><th scope="col">Rule</th><th scope="col">Strict</th><th scope="col">Average</th><th scope="col">Generous</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Housing share of take-home</th><td>≤ 30%</td><td>≤ 38%</td><td>≤ 45%</td></tr>
+          <tr><th scope="row">Home price</th>${AFFORDABILITY_SCENARIOS.map(s=>`<td data-affordability="${s.id}-price"></td>`).join('')}</tr>
+          <tr><th scope="row">Down payment</th>${AFFORDABILITY_SCENARIOS.map(s=>`<td data-affordability="${s.id}-down"></td>`).join('')}</tr>
+          <tr><th scope="row">Mortgage</th>${AFFORDABILITY_SCENARIOS.map(s=>`<td data-affordability="${s.id}-mortgage"></td>`).join('')}</tr>
+          <tr><th scope="row">Closing costs (extra cash)</th>${AFFORDABILITY_SCENARIOS.map(s=>`<td data-affordability="${s.id}-closing"></td>`).join('')}</tr>
+          <tr><th scope="row">All-in monthly cost</th>${AFFORDABILITY_SCENARIOS.map(s=>`<td data-affordability="${s.id}-monthly"></td>`).join('')}</tr>
+        </tbody>
+      </table>
+    </div>
+    <section class="affordability-callout" aria-labelledby="bank-maximum">
+      <h2 id="bank-maximum">The bank maximum is not the affordability target</h2>
+      <p>A 6.5% mortgage stress-test estimate supports a mortgage of about <strong>$443K</strong>. With your selected down payment, the estimated home-price ceiling is <strong id="affordability-bank-price"></strong>; its all-in cost at 4.5% is <strong id="affordability-bank-monthly"></strong>, or <strong id="affordability-bank-share"></strong>. Treat this as a lending ceiling, not a comfortable budget or a lender pre-approval.</p>
+      <p id="affordability-800k"></p>
+    </section>
+    <section class="affordability-notes" aria-labelledby="down-payment-effect">
+      <h2 id="down-payment-effect">What the extra down payment changes</h2>
+      <p>At the original $300K scenario, compared with having $300K total savings and using some of it for closing costs, paying closing costs separately added roughly <strong>$35K–$45K</strong> to the purchase price.</p>
+      <p>Across the scenarios, a higher down payment raises the price you can afford while keeping monthly housing costs near the selected budget. It also ties more of your net worth up in one home.</p>
+    </section>
+    <section class="affordability-assumptions" aria-labelledby="assumptions">
+      <h2 id="assumptions">Assumptions behind the estimate</h2>
+      <p>4.5% mortgage rate, 25-year amortization, Toronto-area home, $110K income and no other debts. Monthly costs include mortgage payments, property tax, heat, insurance and maintenance at 1% of the home value per year. For the slider estimates, property tax is modeled at 0.72% and heat and insurance at $273/month, calibrated to the supplied $300K figures. Closing costs scale with estimated home price; budget an additional <strong id="affordability-closing-range"></strong> beyond the selected down payment.</p>
+    </section>
+    <p class="affordability-disclaimer">This is a model, not financial advice. Get a mortgage pre-approval for real numbers.</p>
+  </section>`;
 }
 const dnum=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
 const fmt=n=>new Date(n*864e5).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
@@ -655,8 +712,8 @@ function render(){
     h=budgetHTML();
   }else if(tab==='closing'){
     h=closingHTML();
-  }else if(tab==='compare'){
-    h=compareHTML();
+  }else if(tab==='affordability'){
+    h=affordabilityHTML();
   }else if(tab==='gta'){
     h=GTA.html();
   }else if(tab==='parcel'){
@@ -681,7 +738,7 @@ function render(){
   }
   if(tab==='rrsp')updateFhsa();
   if(tab==='closing')updateClosing();
-  if(tab==='compare')updateScores();
+  if(tab==='affordability')updateAffordability();
   if(tab==='gta')GTA.draw();
   $('#intro').textContent=INTRO[tab];
   document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -735,9 +792,6 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-open-parcel]')){tab='parcel';store.set('hbc2.tab',tab);render();window.scrollTo(0,0);return;}
   const flag=e.target.closest('[data-flag]');
   if(flag){const k=flag.dataset.flag;flags[k]=!flags[k];store.set('hbc2.flags',flags);flag.setAttribute('aria-pressed',String(flags[k]));flag.textContent=flags[k]?'Flagged':'Flag';return;}
-  if(e.target.closest('[data-add-property]')){properties.push({});store.set('hbc2.properties',properties);render();return;}
-  const remove=e.target.closest('[data-remove-property]');
-  if(remove&&properties.length>2){properties.splice(Number(remove.dataset.removeProperty),1);store.set('hbc2.properties',properties);render();return;}
   const preset=e.target.closest('[data-budget-preset]');
   if(preset){
     const slider=$('#'+preset.dataset.budgetTarget);
@@ -754,7 +808,6 @@ $('#view').addEventListener('change',e=>{
   if(e.target.id==='rrspDate'){store.set('hbc2.rrspStart',e.target.value);render();return;}
   if(e.target.dataset.gtaCity!==undefined){GTA.change(e);return;}
   if(e.target.dataset.closing){updateClosing();return;}
-  if(e.target.dataset.property!==undefined){properties[Number(e.target.dataset.property)][e.target.dataset.field]=e.target.value;store.set('hbc2.properties',properties);updateScores();return;}
   const k=e.target.dataset.k;if(!k)return;
   checked[k]=e.target.checked;store.set('hbc2.checked',checked);
   const on=e.target.checked, box=e.target.nextElementSibling;
@@ -773,8 +826,12 @@ $('#view').addEventListener('input',e=>{
   if(e.target.dataset.gtaGlobal){GTA.input(e);return;}
   if(e.target.dataset.fhsa){updateFhsa();return;}
   if(e.target.dataset.closing){updateClosing();return;}
-  if(e.target.id==='compare-years'){if(e.target.value!==''&&e.target.validity.valid){compareYears=Number(e.target.value);store.set('hbc2.compareYears',compareYears);}updateScores();return;}
-  if(e.target.dataset.property!==undefined){properties[Number(e.target.dataset.property)][e.target.dataset.field]=e.target.value;store.set('hbc2.properties',properties);updateScores();return;}
+  if(e.target.id==='affordability-down-payment'){
+    const saved=store.get('hbc2.budget',{});
+    store.set('hbc2.budget',{...(saved&&typeof saved==='object'?saved:{}),downPayment:Number(e.target.value)});
+    updateAffordability();
+    return;
+  }
   if(e.target.id==='annual-tax')e.target.setCustomValidity('');
   if(e.target.dataset.budget){
     if(e.target.id==='property-tax')$('#annual-tax').value=Number(e.target.value)*12;
