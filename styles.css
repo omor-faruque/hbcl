@@ -317,7 +317,8 @@ details[open]>:not(summary){animation:unfold .45s var(--ease)}
 .affordability{padding-bottom:32px}
 .affordability-lead{max-width:70ch;color:var(--mid);font-size:1.08rem}
 .affordability-lead strong{color:var(--fg)}
-.affordability-down-control{max-width:480px;margin:22px 0 8px;font-size:.9rem}
+.affordability-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:22px 0 8px}
+.affordability-down-control{max-width:480px;font-size:.9rem}
 .affordability-down-control label{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .affordability-down-control output{font-weight:600;font-variant-numeric:tabular-nums}
 .affordability-down-control input{display:block;width:100%;margin:10px 0 4px;accent-color:var(--accent);cursor:pointer}
@@ -396,6 +397,7 @@ details[open]>:not(summary){animation:unfold .45s var(--ease)}
   .form-grid{grid-template-columns:1fr}
   .model-controls,.model-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .model-city-inputs{grid-template-columns:1fr}
+  .affordability-controls{grid-template-columns:1fr;gap:12px}
 }
 @media(max-width:520px){
   .header-row{display:grid;grid-template-columns:1fr auto auto;gap:4px;padding-top:8px;padding-bottom:8px}

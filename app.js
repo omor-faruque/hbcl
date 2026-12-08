@@ -430,65 +430,118 @@ function updateClosing(){
   result.innerHTML=rows.map(([label,amount])=>`<div class="result-row"><span>${label}</span><span>${amount<0?'\u2212':''}${money(Math.abs(amount))}</span></div>`).join('');
 }
 const AFFORDABILITY_SCENARIOS=[
-  {id:'strict',budget:2145,basePrice:507000,baseClosing:17000},
-  {id:'average',budget:2725,basePrice:590000,baseClosing:20000},
-  {id:'generous',budget:3225,basePrice:662000,baseClosing:23000}
+  {id:'strict',baseBudget:2145,basePrice:507000,baseClosing:17000},
+  {id:'average',baseBudget:2725,basePrice:590000,baseClosing:20000},
+  {id:'generous',baseBudget:3225,basePrice:662000,baseClosing:23000}
 ];
 const AFFORDABILITY_RATE=4.5;
 const AFFORDABILITY_PROPERTY_TAX_RATE=.72;
 const AFFORDABILITY_MAINTENANCE_RATE=1;
 const AFFORDABILITY_FIXED_MONTHLY=273;
-const AFFORDABILITY_TAKE_HOME=7167;
+const AFFORDABILITY_BASE_GROSS_ANNUAL=110000;
+const AFFORDABILITY_BASE_TAKE_HOME=7167;
+const AFFORDABILITY_TAKE_HOME_RATE=AFFORDABILITY_BASE_TAKE_HOME/(AFFORDABILITY_BASE_GROSS_ANNUAL/12);
 const AFFORDABILITY_STRESS_MORTGAGE=443000;
-function affordabilityScenarios(downPayment){
+const AFFORDABILITY_INCOME_MIN=0;
+const AFFORDABILITY_INCOME_MAX=150000;
+const AFFORDABILITY_INCOME_STEP=5000;
+const AFFORDABILITY_DEFAULT_INCOME=110000;
+function normalizeAffordabilityIncome(value){
+  if(!Number.isFinite(value))return AFFORDABILITY_DEFAULT_INCOME;
+  const stepped=AFFORDABILITY_INCOME_MIN+Math.round((value-AFFORDABILITY_INCOME_MIN)/AFFORDABILITY_INCOME_STEP)*AFFORDABILITY_INCOME_STEP;
+  return Math.min(AFFORDABILITY_INCOME_MAX,Math.max(AFFORDABILITY_INCOME_MIN,stepped));
+}
+function affordabilityScenarios(downPayment,annualIncome){
   const overheadRate=(AFFORDABILITY_PROPERTY_TAX_RATE+AFFORDABILITY_MAINTENANCE_RATE)/1200;
   const paymentFactor=mortgagePayment(1,AFFORDABILITY_RATE);
   return AFFORDABILITY_SCENARIOS.map(scenario=>{
-    const price=(scenario.budget+paymentFactor*downPayment-AFFORDABILITY_FIXED_MONTHLY)/(paymentFactor+overheadRate);
+    const budget=scenario.baseBudget*annualIncome/AFFORDABILITY_BASE_GROSS_ANNUAL;
+    const price=(budget+paymentFactor*downPayment-AFFORDABILITY_FIXED_MONTHLY)/(paymentFactor+overheadRate);
+    if(price<downPayment)return {...scenario,unavailable:true};
     const mortgage=price-downPayment;
     const monthly=mortgagePayment(mortgage,AFFORDABILITY_RATE)+price*overheadRate+AFFORDABILITY_FIXED_MONTHLY;
     const closing=scenario.baseClosing*price/scenario.basePrice;
     return {...scenario,price,mortgage,monthly,closing};
   });
 }
-const affordabilityK=n=>`~$${Math.round(n/1000).toLocaleString('en-CA')}K`;
+function compactAffordabilityAmount(n){
+  if(n>=1000000)return `$${(n/1000000).toFixed(2).replace(/\.?0+$/,'')}M`;
+  return `$${Math.round(n/1000).toLocaleString('en-CA')}K`;
+}
+const affordabilityK=n=>`~${compactAffordabilityAmount(n)}`;
 function updateAffordability(){
-  const slider=$('#affordability-down-payment');
-  if(!slider)return;
-  const downPayment=Number(slider.value), scenarios=affordabilityScenarios(downPayment);
-  const moneyK=n=>`$${Math.round(n/1000).toLocaleString('en-CA')}K`;
-  const closingRange=[scenarios[0].closing,scenarios[2].closing].map(n=>Math.round(n/1000));
+  const slider=$('#affordability-down-payment'), incomeSlider=$('#affordability-annual-income');
+  if(!slider||!incomeSlider)return;
+  const downPayment=Number(slider.value), annualIncome=Number(incomeSlider.value);
+  const takeHome=annualIncome/12*AFFORDABILITY_TAKE_HOME_RATE;
+  const scenarios=affordabilityScenarios(downPayment,annualIncome);
+  const available=scenarios.filter(scenario=>!scenario.unavailable);
+  const moneyK=compactAffordabilityAmount;
+  const rangeAmount=n=>compactAffordabilityAmount(Math.round(n/5000)*5000);
   $('#affordability-down-payment-value').textContent=moneyK(downPayment);
+  $('#affordability-annual-income-value').textContent=money(annualIncome);
+  $('#affordability-take-home').textContent=`Estimated take-home: ${money(takeHome)} / month`;
   slider.setAttribute('aria-valuetext',moneyK(downPayment));
-  $('#affordability-lead').innerHTML=`With a ${moneyK(downPayment)} down payment and closing costs paid separately, an estimated Toronto-area home falls around <strong>$${Math.round(scenarios[0].price/5000)*5}K–$${Math.round(scenarios[2].price/5000)*5}K</strong>, depending on your housing budget.`;
+  incomeSlider.setAttribute('aria-valuetext',`${money(annualIncome)} gross per year`);
+  const lead=$('#affordability-lead');
+  if(available.length===0){
+    lead.textContent='The selected income does not cover estimated ongoing housing costs within any of these budgets, even without a mortgage.';
+  }else if(available.length===1){
+    lead.textContent=`With a ${moneyK(downPayment)} down payment and closing costs paid separately, only the generous budget supports the full down payment: about ${rangeAmount(available[0].price)}.`;
+  }else{
+    lead.textContent=`With a ${moneyK(downPayment)} down payment and closing costs paid separately, the available budgets support homes around ${rangeAmount(available[0].price)}–${rangeAmount(available[available.length-1].price)}.`;
+  }
   scenarios.forEach(scenario=>{
     const id=scenario.id;
+    if(scenario.unavailable){
+      ['price','down','mortgage','closing','monthly'].forEach(field=>{$(`[data-affordability="${id}-${field}"]`).textContent='Not supported';});
+      return;
+    }
     $(`[data-affordability="${id}-price"]`).textContent=affordabilityK(scenario.price);
     $(`[data-affordability="${id}-down"]`).textContent=`${moneyK(downPayment)} (${Math.round(downPayment/scenario.price*100)}%)`;
     $(`[data-affordability="${id}-mortgage"]`).textContent=affordabilityK(scenario.mortgage);
     $(`[data-affordability="${id}-closing"]`).textContent=affordabilityK(scenario.closing);
     $(`[data-affordability="${id}-monthly"]`).textContent=money(scenario.monthly);
   });
-  const bankPrice=downPayment+AFFORDABILITY_STRESS_MORTGAGE;
-  const bankMonthly=mortgagePayment(AFFORDABILITY_STRESS_MORTGAGE,AFFORDABILITY_RATE)+bankPrice*(AFFORDABILITY_PROPERTY_TAX_RATE+AFFORDABILITY_MAINTENANCE_RATE)/1200+AFFORDABILITY_FIXED_MONTHLY;
-  $('#affordability-bank-price').textContent=moneyK(bankPrice);
+  $('#affordability-bank-result').hidden=annualIncome===0;
+  $('#affordability-bank-unavailable').hidden=annualIncome!==0;
+  $('#affordability-800k').hidden=annualIncome===0;
+  $('#affordability-closing-range').textContent=available.length
+    ?`${affordabilityK(available[0].closing)}${available.length>1?`–${affordabilityK(available[available.length-1].closing)}`:''}`
+    :'not available for these budgets';
+  if(annualIncome===0)return;
+  const stressMortgage=AFFORDABILITY_STRESS_MORTGAGE*annualIncome/AFFORDABILITY_BASE_GROSS_ANNUAL;
+  const stressPrice=downPayment+stressMortgage;
+  const bankMonthly=mortgagePayment(stressMortgage,AFFORDABILITY_RATE)+stressPrice*(AFFORDABILITY_PROPERTY_TAX_RATE+AFFORDABILITY_MAINTENANCE_RATE)/1200+AFFORDABILITY_FIXED_MONTHLY;
+  $('#affordability-bank-mortgage').textContent=affordabilityK(stressMortgage);
+  $('#affordability-bank-price').textContent=moneyK(stressPrice);
   $('#affordability-bank-monthly').textContent=`${money(bankMonthly)} a month`;
-  $('#affordability-bank-share').textContent=`${Math.round(bankMonthly/AFFORDABILITY_TAKE_HOME*100)}% of estimated take-home pay`;
+  $('#affordability-bank-share').textContent=`${Math.round(bankMonthly/takeHome*100)}% of estimated take-home pay`;
   const eightHundredMortgage=800000-downPayment;
-  $('#affordability-800k').textContent=eightHundredMortgage<=AFFORDABILITY_STRESS_MORTGAGE
+  $('#affordability-800k').textContent=eightHundredMortgage<=stressMortgage
     ?`At $800K, the mortgage would be about ${moneyK(eightHundredMortgage)}, within this estimated mortgage ceiling. Approval still depends on lender rules and your full application.`
-    :`$800K remains above this estimate: it needs a ${moneyK(eightHundredMortgage)} mortgage, more than the ~$443K stress-test ceiling.`;
-  $('#affordability-closing-range').textContent=`~$${closingRange[0]}K–$${closingRange[1]}K`;
+    :`An $800K home needs a ${moneyK(eightHundredMortgage)} mortgage, more than the ${affordabilityK(stressMortgage)} rough stress-test estimate.`;
 }
 function affordabilityHTML(){
   const downPayment=normalizeDownPayment(store.get('hbc2.budget',{})?.downPayment);
+  const savedAnnualIncome=store.get('hbc2.affordability.annualIncome',null);
+  const savedMonthlyIncome=store.get('hbc2.affordability.income',null);
+  const annualIncome=normalizeAffordabilityIncome(savedAnnualIncome??(Number.isFinite(savedMonthlyIncome)?savedMonthlyIncome*12:AFFORDABILITY_DEFAULT_INCOME));
   return `<section class="affordability">
     <h1 class="workspace-heading">What your down payment can buy</h1>
     <p id="affordability-lead" class="affordability-lead"></p>
-    <div class="affordability-down-control">
-      <label for="affordability-down-payment">Down payment <output id="affordability-down-payment-value">${money(downPayment)}</output></label>
-      <input id="affordability-down-payment" type="range" min="100000" max="400000" step="10000" value="${downPayment}" aria-describedby="affordability-down-range">
-      <div id="affordability-down-range" class="budget-range"><span>$100K</span><span>$400K</span></div>
+    <div class="affordability-controls">
+      <div class="affordability-down-control">
+        <label for="affordability-down-payment">Down payment <output id="affordability-down-payment-value">${money(downPayment)}</output></label>
+        <input id="affordability-down-payment" type="range" min="100000" max="400000" step="10000" value="${downPayment}" aria-describedby="affordability-down-range">
+        <div id="affordability-down-range" class="budget-range"><span>$100K</span><span>$400K</span></div>
+      </div>
+      <div class="affordability-down-control">
+        <label for="affordability-annual-income">Annual gross income <output id="affordability-annual-income-value">${money(annualIncome)}</output></label>
+        <input id="affordability-annual-income" type="range" min="${AFFORDABILITY_INCOME_MIN}" max="${AFFORDABILITY_INCOME_MAX}" step="${AFFORDABILITY_INCOME_STEP}" value="${annualIncome}" aria-describedby="affordability-income-range">
+        <div id="affordability-income-range" class="budget-range"><span>$0</span><span>$150K</span></div>
+        <p id="affordability-take-home" class="muted"></p>
+      </div>
     </div>
     <div class="affordability-table-wrap" role="region" aria-label="Estimated affordability scenarios" tabindex="0">
       <table class="affordability-table">
@@ -504,19 +557,21 @@ function affordabilityHTML(){
         </tbody>
       </table>
     </div>
+    <p class="muted">“Not supported” means that estimated ongoing costs exceed that budget even with the full selected down payment and no mortgage. A less expensive cash purchase may still be possible. Scenarios do not include mortgage insurance or limit prices to the stress-test estimate below.</p>
     <section class="affordability-callout" aria-labelledby="bank-maximum">
       <h2 id="bank-maximum">The bank maximum is not the affordability target</h2>
-      <p>A 6.5% mortgage stress-test estimate supports a mortgage of about <strong>$443K</strong>. With your selected down payment, the estimated home-price ceiling is <strong id="affordability-bank-price"></strong>; its all-in cost at 4.5% is <strong id="affordability-bank-monthly"></strong>, or <strong id="affordability-bank-share"></strong>. Treat this as a lending ceiling, not a comfortable budget or a lender pre-approval.</p>
+      <p id="affordability-bank-result">A rough estimate based on the 6.5% stress-test baseline suggests a mortgage of about <strong id="affordability-bank-mortgage"></strong>. With your selected down payment, the estimated home price is <strong id="affordability-bank-price"></strong>; its all-in cost at 4.5% is <strong id="affordability-bank-monthly"></strong>, or <strong id="affordability-bank-share"></strong>. This is not a lender pre-approval or a guaranteed lending ceiling.</p>
+      <p id="affordability-bank-unavailable" hidden>No mortgage estimate is available at zero income; ongoing costs still apply to a cash purchase.</p>
       <p id="affordability-800k"></p>
     </section>
     <section class="affordability-notes" aria-labelledby="down-payment-effect">
       <h2 id="down-payment-effect">What the extra down payment changes</h2>
-      <p>At the original $300K scenario, compared with having $300K total savings and using some of it for closing costs, paying closing costs separately added roughly <strong>$35K–$45K</strong> to the purchase price.</p>
+      <p>At the supplied $300K down payment and $110K annual-income baseline, paying closing costs separately rather than taking them from $300K total savings added roughly <strong>$35K–$45K</strong> to the purchase price.</p>
       <p>Across the scenarios, a higher down payment raises the price you can afford while keeping monthly housing costs near the selected budget. It also ties more of your net worth up in one home.</p>
     </section>
     <section class="affordability-assumptions" aria-labelledby="assumptions">
       <h2 id="assumptions">Assumptions behind the estimate</h2>
-      <p>4.5% mortgage rate, 25-year amortization, Toronto-area home, $110K income and no other debts. Monthly costs include mortgage payments, property tax, heat, insurance and maintenance at 1% of the home value per year. For the slider estimates, property tax is modeled at 0.72% and heat and insurance at $273/month, calibrated to the supplied $300K figures. Closing costs scale with estimated home price; budget an additional <strong id="affordability-closing-range"></strong> beyond the selected down payment.</p>
+      <p>4.5% mortgage rate, 25-year amortization, Toronto-area home and no other debts. The slider is gross annual income; estimated take-home pay scales using the supplied baseline of $110K gross annually and ~$7,167 net monthly. Actual taxes and deductions vary with income and household circumstances. Monthly costs include mortgage payments, property tax, heat, insurance and maintenance at 1% of the home value per year. Property tax is modeled at 0.72% and heat and insurance at $273/month, calibrated to the supplied $300K figures. The rough stress-test estimate scales from the $443K mortgage baseline at $110K gross income; actual lender qualification also depends on property costs and lending rules. Closing costs scale with estimated home price; the estimated additional cash required is <strong id="affordability-closing-range"></strong>.</p>
     </section>
     <p class="affordability-disclaimer">This is a model, not financial advice. Get a mortgage pre-approval for real numbers.</p>
   </section>`;
@@ -829,6 +884,12 @@ $('#view').addEventListener('input',e=>{
   if(e.target.id==='affordability-down-payment'){
     const saved=store.get('hbc2.budget',{});
     store.set('hbc2.budget',{...(saved&&typeof saved==='object'?saved:{}),downPayment:Number(e.target.value)});
+    updateAffordability();
+    return;
+  }
+  if(e.target.id==='affordability-annual-income'){
+    const annualIncome=normalizeAffordabilityIncome(Number(e.target.value));
+    store.set('hbc2.affordability.annualIncome',annualIncome);
     updateAffordability();
     return;
   }
